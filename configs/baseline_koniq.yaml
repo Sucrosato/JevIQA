@@ -1,0 +1,61 @@
+# Vanilla Jev-IQA Baseline Config (KonIQ-10k -> multi-dataset generalization)
+paths:
+  deqa_root: "/data/langqingqian/scrst/data/Data-DeQA-Score"
+  models_root: "/data/langqingqian/scrst/data/models"
+  qwen35_4b: "/data/langqingqian/scrst/data/models/Qwen3.5-4B"
+  singvl_s1_4b: "/data/langqingqian/scrst/data/models/SingVL_S1_4B"
+  qwen3_vl_4b: "/data/langqingqian/scrst/data/models/Qwen3-VL-4B-Instruct"
+  qwen25_vl_7b: "/data/langqingqian/flow/Qwen2.5-VL-7B-Instruct"
+  output_root: "/data/langqingqian/scrst/jeviqa/outputs"
+  results_root: "/data/langqingqian/scrst/jeviqa/results"
+
+datasets:
+  train:
+    name: "KONIQ"
+    meta: "KONIQ/metas/train_koniq_7k.json"
+  eval:
+    - name: "KONIQ"
+      meta: "KONIQ/metas/test_koniq_2k.json"
+    - name: "LIVE-WILD"
+      meta: "LIVE-WILD/metas/test_livew_1k.json"
+    - name: "AGIQA3K"
+      meta: "AGIQA3K/metas/test_agiqa_3k.json"
+    - name: "KADID10K"
+      meta: "KADID10K/metas/test_kadid_2k.json"
+
+vision:
+  # ~0.20M to ~0.60M pixels (matching plan: 256*28*28 to 768*28*28)
+  min_pixels: 200704
+  max_pixels: 602112
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  unfreeze_projector: false
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+    - "in_proj_qkv"
+    - "in_proj_z"
+    - "out_proj"
+
+training:
+  seed: 42
+  epochs: 5
+  per_device_batch_size: 2
+  # Adjusted dynamically in launch script to keep global_batch_size ~32-36 across available GPUs
+  grad_accum_steps: 4
+  lr: 1.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  lambda_vocab: 0.05
+  gradient_checkpointing: true
+  eval_every_epochs: 1.0
+  num_workers: 4

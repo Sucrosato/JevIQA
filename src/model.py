@@ -1,0 +1,335 @@
+"""Unified single-step readout wrapper for Qwen3.5, SingVL_S1, Qwen3-VL, and Qwen2.5-VL."""
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from PIL import Image
+from transformers import AutoModelForImageTextToText, AutoProcessor
+
+from .data import QWEN_LETTERS, build_prompt, resize_image_keep_aspect
+
+
+def detect_model_family(model_path: str) -> str:
+    """Detect model family from local config.json."""
+    cfg_path = os.path.join(model_path, "config.json")
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        cfg = json.load(f)
+    if cfg.get("jev_prefix_attention_mode") == "prefix_bidir":
+        return "singvl_s1"
+    mtype = cfg.get("model_type", "")
+    if mtype == "qwen3_5":
+        return "qwen3_5"
+    if mtype == "qwen2_5_vl":
+        return "qwen2_5_vl"
+    if mtype == "qwen3_vl":
+        return "qwen3_vl"
+    raise ValueError(f"Unrecognized model_type={mtype!r} in {cfg_path}")
+
+
+def _singvl_bidirectional_pre_hook(_module, args, kwargs):
+    """Apply SingVL_S1's prefix-bidirectional full attention + causal GDN mask contract.
+
+    Works for both unpadded B=1 and right-padded B>=2 batches (vision or text).
+    """
+    if kwargs.get("use_cache") or kwargs.get("past_key_values") is not None:
+        kwargs["use_cache"] = False
+        kwargs["past_key_values"] = None
+    attention = kwargs.get("attention_mask", None)
+    if isinstance(attention, dict):
+        return args, kwargs
+    if attention is None:
+        kwargs["attention_mask"] = {"full_attention": None, "linear_attention": None}
+        return args, kwargs
+    if attention.ndim == 2:
+        valid = attention.bool()
+        if valid.all().item():
+            key_mask = None
+        else:
+            # Right padding: pad keys are invisible to all queries in the same row;
+            # causal GDN ignores right padding for all positions <= seq_len - 1.
+            key_mask = valid[:, None, None, :]
+        kwargs["attention_mask"] = {"full_attention": key_mask, "linear_attention": None}
+        return args, kwargs
+    raise ValueError(f"Unexpected attention_mask shape for SingVL_S1: {tuple(attention.shape)}")
+
+
+def get_inner_vlm(model: nn.Module) -> nn.Module:
+    """Unwrap DDP / PeftModel to obtain the underlying HF VLM with `.model` and `.lm_head`."""
+    cur = model
+    while hasattr(cur, "module"):
+        cur = cur.module
+    if hasattr(cur, "base_model") and hasattr(cur.base_model, "model"):
+        cur = cur.base_model.model
+    return cur
+
+
+def get_language_model(vlm: nn.Module) -> nn.Module:
+    """Return the language backbone module across Qwen3.5 / Qwen2.5-VL / Qwen3-VL."""
+    inner = get_inner_vlm(vlm)
+    if hasattr(inner, "model") and hasattr(inner.model, "language_model"):
+        return inner.model.language_model
+    if hasattr(inner, "model"):
+        return inner.model
+    raise AttributeError(f"Cannot locate language model on {type(inner)}")
+
+
+def apply_singvl_prefix_bidir(vlm: nn.Module) -> None:
+    """Configure SingVL_S1's noncausal full-attention layers and forward pre-hook."""
+    inner = get_inner_vlm(vlm)
+    lang = get_language_model(inner)
+    for layer in lang.layers:
+        if hasattr(layer, "self_attn"):
+            layer.self_attn.is_causal = False
+    if not getattr(lang, "_jev_bidir_hook_registered", False):
+        lang.register_forward_pre_hook(_singvl_bidirectional_pre_hook, with_kwargs=True)
+        lang._jev_bidir_hook_registered = True
+    inner.config.use_cache = False
+    if hasattr(lang, "config"):
+        lang.config.use_cache = False
+
+
+def resolve_option_tokens(
+    family: str,
+    config,
+    tokenizer,
+) -> Tuple[List[str], List[int]]:
+    """Resolve the 5 single-token option labels and their vocabulary token IDs."""
+    if family == "singvl_s1":
+        readout = getattr(config, "jev_soft_choice", None)
+        if not readout or "token_ids" not in readout:
+            raise ValueError("SingVL_S1 config missing jev_soft_choice.token_ids")
+        choice_ids = [int(x) for x in readout["token_ids"][:5]]
+        labels = [tokenizer.decode([idx], clean_up_tokenization_spaces=False) for idx in choice_ids]
+        for lab, idx in zip(labels, choice_ids):
+            enc = tokenizer.encode(lab, add_special_tokens=False)
+            if enc != [idx] or not re.fullmatch(r"[A-Z]{2}", lab):
+                raise ValueError(f"SingVL_S1 choice token mismatch: label={lab!r}, id={idx}, enc={enc}")
+        return labels, choice_ids
+
+    labels = list(QWEN_LETTERS)
+    ids: List[int] = []
+    for lab in labels:
+        enc = tokenizer.encode(lab, add_special_tokens=False)
+        if len(enc) != 1:
+            raise ValueError(f"Option label {lab!r} did not encode to a single token: {enc}")
+        ids.append(int(enc[0]))
+    return labels, ids
+
+
+@dataclass
+class JevVLMContext:
+    family: str
+    model_path: str
+    model: nn.Module
+    processor: object
+    tokenizer: object
+    option_labels: List[str]
+    option_ids: List[int]
+    image_token_id: int
+    merge_size: int
+    image_factor: int
+    min_pixels: int
+    max_pixels: int
+
+    def encode_batch(
+        self,
+        images: Sequence[Image.Image],
+        reverse_order: bool = False,
+    ) -> Tuple[Dict[str, torch.Tensor], torch.Tensor, List[float]]:
+        """Prepare right-padded multimodal batch for single-step readout.
+
+        Returns:
+            (model_inputs_dict, seq_lens_tensor, option_weights)
+        """
+        prompt, weights = build_prompt(
+            family=self.family,
+            option_labels=self.option_labels,
+            reverse_order=reverse_order,
+        )
+        base_ids = self.tokenizer.encode(prompt, add_special_tokens=False)
+        if base_ids.count(self.image_token_id) != 1:
+            raise ValueError(
+                f"Expected exactly 1 image_token_id ({self.image_token_id}) in prompt, got {base_ids.count(self.image_token_id)}"
+            )
+
+        resized = [
+            resize_image_keep_aspect(img, self.image_factor, self.min_pixels, self.max_pixels)
+            for img in images
+        ]
+        img_feats = dict(
+            self.processor.image_processor(images=resized, return_tensors="pt", do_resize=False)
+        )
+        grid_thw = img_feats["image_grid_thw"]  # shape (B, 3)
+
+        expanded_seqs: List[List[int]] = []
+        for i in range(len(images)):
+            n_img_tokens = int(grid_thw[i].prod().item()) // (self.merge_size ** 2)
+            seq: List[int] = []
+            for tok in base_ids:
+                if tok == self.image_token_id:
+                    seq.extend([self.image_token_id] * n_img_tokens)
+                else:
+                    seq.append(tok)
+            expanded_seqs.append(seq)
+
+        seq_lens = [len(s) for s in expanded_seqs]
+        max_len = max(seq_lens)
+        pad_id = (
+            self.tokenizer.pad_token_id
+            if self.tokenizer.pad_token_id is not None
+            else self.tokenizer.eos_token_id
+        )
+
+        input_ids = torch.full((len(images), max_len), pad_id, dtype=torch.long)
+        attention_mask = torch.zeros((len(images), max_len), dtype=torch.long)
+        for i, seq in enumerate(expanded_seqs):
+            L = len(seq)
+            input_ids[i, :L] = torch.tensor(seq, dtype=torch.long)
+            attention_mask[i, :L] = 1
+
+        batch: Dict[str, torch.Tensor] = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            **img_feats,
+        }
+        if self.family in ("qwen3_5", "singvl_s1"):
+            batch["mm_token_type_ids"] = (input_ids == self.image_token_id).to(torch.int32)
+
+        return batch, torch.tensor(seq_lens, dtype=torch.long), weights
+
+
+def load_jev_vlm(
+    model_path: str,
+    device: Optional[str] = None,
+    min_pixels: int = 200704,
+    max_pixels: int = 602112,
+    lora_adapter_path: Optional[str] = None,
+    merge_lora: bool = False,
+) -> JevVLMContext:
+    """Load VLM + processor in BF16 with SDPA and family-specific contracts."""
+    family = detect_model_family(model_path)
+    processor = AutoProcessor.from_pretrained(model_path, local_files_only=True)
+    tokenizer = processor.tokenizer
+
+    model = AutoModelForImageTextToText.from_pretrained(
+        model_path,
+        local_files_only=True,
+        dtype=torch.bfloat16,
+        attn_implementation="sdpa",
+    )
+    model.config.use_cache = False
+
+    if family == "singvl_s1":
+        apply_singvl_prefix_bidir(model)
+
+    if lora_adapter_path is not None:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, lora_adapter_path, is_trainable=False)
+        if merge_lora:
+            model = model.merge_and_unload()
+        if family == "singvl_s1":
+            apply_singvl_prefix_bidir(model)
+
+    if device is not None:
+        model = model.to(torch.device(device))
+
+    inner = get_inner_vlm(model)
+    option_labels, option_ids = resolve_option_tokens(family, inner.config, tokenizer)
+
+    image_processor = processor.image_processor
+    merge_size = int(getattr(image_processor, "merge_size", 2))
+    patch_size = int(getattr(image_processor, "patch_size", 16 if family in ("qwen3_5", "singvl_s1", "qwen3_vl") else 14))
+    image_factor = patch_size * merge_size
+    image_token_id = int(inner.config.image_token_id)
+
+    return JevVLMContext(
+        family=family,
+        model_path=model_path,
+        model=model,
+        processor=processor,
+        tokenizer=tokenizer,
+        option_labels=option_labels,
+        option_ids=option_ids,
+        image_token_id=image_token_id,
+        merge_size=merge_size,
+        image_factor=image_factor,
+        min_pixels=min_pixels,
+        max_pixels=max_pixels,
+    )
+
+
+def forward_last_token_logits(
+    vlm: nn.Module,
+    model_inputs: Dict[str, torch.Tensor],
+    seq_lens: torch.Tensor,
+) -> torch.Tensor:
+    """Compute full-vocabulary logits strictly at each sample's last valid input position.
+
+    Avoids materializing (B, L, V) logits across the entire sequence length.
+    """
+    inner = get_inner_vlm(vlm)
+    if hasattr(inner.model, "rope_deltas"):
+        inner.model.rope_deltas = None
+
+    outputs = inner.model(
+        **model_inputs,
+        use_cache=False,
+        return_dict=True,
+    )
+    hidden = outputs.last_hidden_state  # (B, L, H)
+    batch_idx = torch.arange(hidden.size(0), device=hidden.device)
+    last_pos = seq_lens.to(hidden.device) - 1
+    last_hidden = hidden[batch_idx, last_pos, :]  # (B, H)
+    full_logits = inner.lm_head(last_hidden)  # (B, V)
+    return full_logits
+
+
+class JevIQATrainWrapper(nn.Module):
+    """DDP-safe nn.Module wrapper for single-step soft-label KL + vocab CE training."""
+
+    def __init__(
+        self,
+        vlm: nn.Module,
+        option_ids: Sequence[int],
+        lambda_vocab: float = 0.05,
+    ) -> None:
+        super().__init__()
+        self.vlm = vlm
+        self.register_buffer("option_ids", torch.tensor(list(option_ids), dtype=torch.long), persistent=False)
+        self.lambda_vocab = float(lambda_vocab)
+
+    def forward(
+        self,
+        model_inputs: Dict[str, torch.Tensor],
+        seq_lens: torch.Tensor,
+        soft_targets: torch.Tensor,
+    ) -> Dict[str, torch.Tensor]:
+        full_logits = forward_last_token_logits(self.vlm, model_inputs, seq_lens).float()
+        cand_logits = full_logits.index_select(dim=-1, index=self.option_ids)  # (B, 5)
+        log_probs_5 = F.log_softmax(cand_logits, dim=-1)
+        targets = soft_targets.to(device=cand_logits.device, dtype=torch.float32)
+        # KL(q || p) = sum q * (log q - log p)
+        loss_kl = F.kl_div(log_probs_5, targets, reduction="batchmean")
+
+        if self.lambda_vocab > 0.0:
+            y_idx = targets.argmax(dim=-1)  # (B,) in 0..4
+            y_vocab = self.option_ids[y_idx]  # (B,)
+            loss_vocab = F.cross_entropy(full_logits, y_vocab)
+        else:
+            loss_vocab = torch.zeros_like(loss_kl)
+
+        loss = loss_kl + self.lambda_vocab * loss_vocab
+        return {
+            "loss": loss,
+            "loss_kl": loss_kl.detach(),
+            "loss_vocab": loss_vocab.detach(),
+            "cand_logits": cand_logits.detach(),
+        }

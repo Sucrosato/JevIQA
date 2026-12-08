@@ -1,0 +1,17 @@
+# Ignore checkpoints, outputs, caches, large binaries, and local datasets
+checkpoints/
+outputs/
+runs/
+datasets/
+logs/
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.onnx
+*.gguf
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
