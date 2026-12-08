@@ -11,6 +11,8 @@ export HF_HOME=/data/langqingqian/scrst/.cache/huggingface
 export TORCH_HOME=/data/langqingqian/scrst/.cache/torch
 export TRITON_CACHE_DIR=/data/langqingqian/scrst/.cache/triton
 export TMPDIR=/data/langqingqian/scrst/.cache/tmp
+export HF_HUB_OFFLINE=1
+export USE_HUB_KERNELS=0
 export CUDA_VISIBLE_DEVICES="$GPUS"
 
 NPROC=$(echo "$GPUS" | awk -F, '{print NF}')

@@ -223,6 +223,7 @@ def load_jev_vlm(
         local_files_only=True,
         dtype=torch.bfloat16,
         attn_implementation="sdpa",
+        use_kernels=False,
     )
     model.config.use_cache = False
 
