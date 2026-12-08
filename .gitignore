@@ -3,7 +3,7 @@ checkpoints/
 outputs/
 runs/
 datasets/
-logs/
+*.raw.log
 *.safetensors
 *.pt
 *.pth
