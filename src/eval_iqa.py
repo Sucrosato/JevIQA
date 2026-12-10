@@ -163,8 +163,8 @@ def format_summary_markdown(summary: dict) -> str:
     lines = [
         f"# Evaluation Summary: `{summary['exp_name']}`",
         "",
-        f"- **Model**: `{summary['model_path']}` (family=`{summary['family']}`)",
-        f"- **LoRA Adapter**: `{summary.get('lora_adapter') or 'None (Zero-shot)'}`",
+        f"- **Model**: `{summary['model_path']}` (family=`{summary['family']}`, prompt_style=`{summary.get('prompt_style', summary['family'])}`, prefix_bidir=`{summary.get('prefix_bidir', summary['family'] == 'singvl_s1')}`)",
+        f"- **LoRA Adapter**: `{summary.get('lora_adapter') or 'None (Zero-shot)'}` (extra_trainable=`{summary.get('extra_trainable_count', 0)}`)",
         f"- **Option Labels / IDs**: `{summary['option_labels']}` / `{summary['option_ids']}`",
         f"- **Resolution**: `min_pixels={summary['min_pixels']}`, `max_pixels={summary['max_pixels']}`",
         f"- **Calibration Temp T (fit on KONIQ)**: `{summary['koniq_temp_T']:.4f}`",
@@ -209,6 +209,10 @@ def main():
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--lora-adapter", default=None)
     parser.add_argument("--merge-lora", action="store_true")
+    parser.add_argument("--min-pixels", type=int, default=None)
+    parser.add_argument("--max-pixels", type=int, default=None)
+    parser.add_argument("--force-prefix-bidir", action="store_true")
+    parser.add_argument("--prompt-style", default=None, choices=["qwen3_5", "singvl_s1", "qwen3_vl", "qwen2_5_vl"])
     parser.add_argument("--datasets", nargs="+", default=None, help="Subset of dataset names to evaluate")
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--num-workers", type=int, default=2)
@@ -225,13 +229,17 @@ def main():
     deqa_root = cfg["paths"]["deqa_root"]
     output_root = cfg["paths"]["output_root"]
     results_root = cfg["paths"]["results_root"]
-    min_pixels = int(cfg["vision"]["min_pixels"])
-    max_pixels = int(cfg["vision"]["max_pixels"])
+    min_pixels = args.min_pixels if args.min_pixels is not None else int(cfg["vision"]["min_pixels"])
+    max_pixels = args.max_pixels if args.max_pixels is not None else int(cfg["vision"]["max_pixels"])
 
     if rank == 0:
         os.makedirs(os.path.join(output_root, args.exp_name, "preds"), exist_ok=True)
         os.makedirs(results_root, exist_ok=True)
-        print(f"[{args.exp_name}] Loading model from {args.model_path} (world_size={world_size})...")
+        print(
+            f"[{args.exp_name}] Loading model from {args.model_path} "
+            f"(world_size={world_size}, pixels=[{min_pixels},{max_pixels}], "
+            f"force_bidir={args.force_prefix_bidir}, prompt_style={args.prompt_style or 'auto'})..."
+        )
 
     ctx = load_jev_vlm(
         model_path=args.model_path,
@@ -240,6 +248,8 @@ def main():
         max_pixels=max_pixels,
         lora_adapter_path=args.lora_adapter,
         merge_lora=args.merge_lora,
+        force_prefix_bidir=args.force_prefix_bidir,
+        prompt_style=args.prompt_style,
     )
 
     eval_specs = cfg["datasets"]["eval"]
@@ -317,7 +327,10 @@ def main():
             "exp_name": args.exp_name,
             "model_path": args.model_path,
             "family": ctx.family,
+            "prompt_style": ctx.prompt_style,
+            "prefix_bidir": ctx.prefix_bidir,
             "lora_adapter": args.lora_adapter,
+            "extra_trainable_count": len(ctx.extra_trainable_keys),
             "option_labels": ctx.option_labels,
             "option_ids": ctx.option_ids,
             "min_pixels": min_pixels,

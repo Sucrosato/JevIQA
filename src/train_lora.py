@@ -29,6 +29,7 @@ from src.model import (
     apply_singvl_prefix_bidir,
     get_inner_vlm,
     load_jev_vlm,
+    save_extra_trainable,
 )
 
 
@@ -66,6 +67,33 @@ def find_language_linear_modules(vlm: torch.nn.Module, allowed_leaf_names: set[s
     return sorted(matched)
 
 
+def find_visual_linear_modules(vlm: torch.nn.Module, allowed_leaf_names: set[str]) -> List[str]:
+    """Return exact full module names of target linear layers strictly inside visual.blocks."""
+    inner = get_inner_vlm(vlm)
+    matched = []
+    for name, mod in inner.named_modules():
+        if not isinstance(mod, torch.nn.Linear):
+            continue
+        if "visual.blocks." not in name:
+            continue
+        leaf = name.rsplit(".", 1)[-1]
+        if leaf in allowed_leaf_names:
+            matched.append(name)
+    return sorted(matched)
+
+
+def save_checkpoint_bundle(vlm: torch.nn.Module, save_dir: str, meta: dict) -> List[str]:
+    """Save PEFT LoRA weights + any non-LoRA trainable weights + train_meta.json."""
+    os.makedirs(save_dir, exist_ok=True)
+    vlm.save_pretrained(save_dir)
+    extra_keys = save_extra_trainable(vlm, save_dir)
+    meta_out = dict(meta)
+    meta_out["extra_trainable_keys"] = extra_keys
+    with open(os.path.join(save_dir, "train_meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta_out, f, indent=2, ensure_ascii=False)
+    return extra_keys
+
+
 def _collate_raw(batch: List[dict]) -> List[dict]:
     return batch
 
@@ -79,8 +107,16 @@ def main():
     parser.add_argument("--per-device-batch-size", type=int, default=None)
     parser.add_argument("--grad-accum-steps", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument("--vision-lr", type=float, default=None)
     parser.add_argument("--lambda-vocab", type=float, default=None)
+    parser.add_argument("--min-pixels", type=int, default=None)
+    parser.add_argument("--max-pixels", type=int, default=None)
+    parser.add_argument("--force-prefix-bidir", action="store_true")
+    parser.add_argument("--prompt-style", default=None, choices=["qwen3_5", "singvl_s1", "qwen3_vl", "qwen2_5_vl"])
     parser.add_argument("--unfreeze-projector", action="store_true")
+    parser.add_argument("--vision-lora-r", type=int, default=0)
+    parser.add_argument("--vision-lora-alpha", type=int, default=None)
+    parser.add_argument("--eval-batch-size", type=int, default=2)
     parser.add_argument("--max-train-samples", type=int, default=None)
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--skip-eval", action="store_true")
@@ -115,6 +151,7 @@ def main():
         else int(cfg["training"]["grad_accum_steps"])
     )
     lr = args.lr if args.lr is not None else float(cfg["training"]["lr"])
+    vision_lr = args.vision_lr if args.vision_lr is not None else (lr * 0.2)
     weight_decay = float(cfg["training"]["weight_decay"])
     warmup_ratio = float(cfg["training"]["warmup_ratio"])
     max_grad_norm = float(cfg["training"]["max_grad_norm"])
@@ -123,13 +160,21 @@ def main():
     )
     grad_ckpt = bool(cfg["training"]["gradient_checkpointing"])
     num_workers = int(cfg["training"]["num_workers"])
-    min_pixels = int(cfg["vision"]["min_pixels"])
-    max_pixels = int(cfg["vision"]["max_pixels"])
+    min_pixels = args.min_pixels if args.min_pixels is not None else int(cfg["vision"]["min_pixels"])
+    max_pixels = args.max_pixels if args.max_pixels is not None else int(cfg["vision"]["max_pixels"])
+    vision_lora_r = int(args.vision_lora_r)
+    vision_lora_alpha = (
+        int(args.vision_lora_alpha) if args.vision_lora_alpha is not None else (2 * vision_lora_r)
+    )
 
     if rank == 0:
         print(
             f"[{args.exp_name}] world_size={world_size} | bs/gpu={batch_size} | grad_accum={grad_accum} "
-            f"| global_bs={batch_size * grad_accum * world_size} | epochs={epochs} | lr={lr} | lambda_vocab={lambda_vocab}"
+            f"| global_bs={batch_size * grad_accum * world_size} | epochs={epochs} | lr={lr} "
+            f"| vision_lr={vision_lr} | lambda_vocab={lambda_vocab} "
+            f"| pixels=[{min_pixels}, {max_pixels}] | force_bidir={args.force_prefix_bidir} "
+            f"| prompt_style={args.prompt_style or 'auto'} | unfreeze_proj={args.unfreeze_projector} "
+            f"| vision_lora_r={vision_lora_r}"
         )
 
     # 1. Load model
@@ -138,6 +183,8 @@ def main():
         device=None,
         min_pixels=min_pixels,
         max_pixels=max_pixels,
+        force_prefix_bidir=args.force_prefix_bidir,
+        prompt_style=args.prompt_style,
     )
     vlm = ctx.model
 
@@ -145,29 +192,42 @@ def main():
     for p in vlm.parameters():
         p.requires_grad = False
 
-    # Locate exact language-backbone linear layers (excluding ViT!)
+    # Locate exact language-backbone linear layers (+ optional ViT block linear layers)
     allowed_leaves = set(cfg["lora"]["target_modules"])
-    target_module_names = find_language_linear_modules(vlm, allowed_leaves)
-    if not target_module_names:
+    lang_target_modules = find_language_linear_modules(vlm, allowed_leaves)
+    if not lang_target_modules:
         raise RuntimeError(f"No matching language_model linear modules found for {allowed_leaves}")
+
+    vis_target_modules: List[str] = []
+    rank_pattern = {}
+    alpha_pattern = {}
+    if vision_lora_r > 0:
+        vis_allowed = {"qkv", "proj", "linear_fc1", "linear_fc2"}
+        vis_target_modules = find_visual_linear_modules(vlm, vis_allowed)
+        if not vis_target_modules:
+            raise RuntimeError(f"No matching visual.blocks linear modules found for {vis_allowed}")
+        rank_pattern = {m: vision_lora_r for m in vis_target_modules}
+        alpha_pattern = {m: vision_lora_alpha for m in vis_target_modules}
 
     lora_cfg = LoraConfig(
         r=int(cfg["lora"]["r"]),
         lora_alpha=int(cfg["lora"]["lora_alpha"]),
         lora_dropout=float(cfg["lora"]["lora_dropout"]),
         bias="none",
-        target_modules=target_module_names,
+        target_modules=lang_target_modules + vis_target_modules,
+        rank_pattern=rank_pattern,
+        alpha_pattern=alpha_pattern,
     )
     vlm = get_peft_model(vlm, lora_cfg)
 
-    # Optionally unfreeze visual merger/projector
+    # Optionally unfreeze visual merger/projector (non-LoRA weights saved in extra_trainable.pt)
     unfreeze_proj = args.unfreeze_projector or bool(cfg["lora"].get("unfreeze_projector", False))
     if unfreeze_proj:
         for name, p in vlm.named_parameters():
-            if "visual.merger" in name or "merger" in name:
+            if "visual.merger" in name and "lora_" not in name:
                 p.requires_grad = True
 
-    if ctx.family == "singvl_s1":
+    if ctx.prefix_bidir:
         apply_singvl_prefix_bidir(vlm)
 
     if grad_ckpt:
@@ -179,18 +239,52 @@ def main():
     ctx.model = vlm
     wrapper = JevIQATrainWrapper(vlm, ctx.option_ids, lambda_vocab=lambda_vocab).to(device)
 
-    trainable_params = [p for p in wrapper.parameters() if p.requires_grad]
+    lang_params = [
+        p for n, p in wrapper.named_parameters() if p.requires_grad and "visual" not in n
+    ]
+    vis_params = [
+        p for n, p in wrapper.named_parameters() if p.requires_grad and "visual" in n
+    ]
+    trainable_params = lang_params + vis_params
     n_trainable = sum(p.numel() for p in trainable_params)
     n_total = sum(p.numel() for p in wrapper.parameters())
-    visual_trainable = sum(
-        p.numel() for n, p in wrapper.named_parameters() if p.requires_grad and "visual" in n
+    lang_trainable = sum(p.numel() for p in lang_params)
+    vis_lora_trainable = sum(
+        p.numel()
+        for n, p in wrapper.named_parameters()
+        if p.requires_grad and "visual" in n and "lora_" in n
+    )
+    vis_merger_trainable = sum(
+        p.numel()
+        for n, p in wrapper.named_parameters()
+        if p.requires_grad and "visual" in n and "lora_" not in n
     )
     if rank == 0:
         print(
-            f"[{args.exp_name}] Matched {len(target_module_names)} language linear layers | "
+            f"[{args.exp_name}] Matched {len(lang_target_modules)} lang + {len(vis_target_modules)} vis linear layers | "
             f"Trainable: {n_trainable:,} / {n_total:,} ({100.0 * n_trainable / n_total:.3f}%) | "
-            f"Visual trainable: {visual_trainable:,}"
+            f"Lang: {lang_trainable:,} | VisLoRA: {vis_lora_trainable:,} | VisMerger: {vis_merger_trainable:,}"
         )
+
+    train_meta = {
+        "exp_name": args.exp_name,
+        "model_path": args.model_path,
+        "family": ctx.family,
+        "prompt_style": ctx.prompt_style,
+        "prefix_bidir": ctx.prefix_bidir,
+        "min_pixels": min_pixels,
+        "max_pixels": max_pixels,
+        "epochs": epochs,
+        "lr": lr,
+        "vision_lr": vision_lr,
+        "lambda_vocab": lambda_vocab,
+        "unfreeze_projector": unfreeze_proj,
+        "vision_lora_r": vision_lora_r,
+        "vision_lora_alpha": vision_lora_alpha,
+        "lang_trainable": lang_trainable,
+        "vis_lora_trainable": vis_lora_trainable,
+        "vis_merger_trainable": vis_merger_trainable,
+    }
 
     if world_size > 1:
         ddp_model: torch.nn.Module = DDP(
@@ -230,7 +324,10 @@ def main():
     total_opt_steps = args.max_steps if args.max_steps is not None else steps_per_epoch * epochs
     warmup_steps = max(1, int(total_opt_steps * warmup_ratio))
 
-    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=weight_decay)
+    param_groups = [{"params": lang_params, "lr": lr}]
+    if vis_params:
+        param_groups.append({"params": vis_params, "lr": vision_lr})
+    optimizer = torch.optim.AdamW(param_groups, weight_decay=weight_decay)
     scheduler = get_cosine_schedule_with_warmup(
         optimizer, num_warmup_steps=warmup_steps, num_training_steps=total_opt_steps
     )
@@ -327,7 +424,7 @@ def main():
                 ctx=ctx,
                 dataset=val_ds,
                 device=device,
-                batch_size=2,
+                batch_size=args.eval_batch_size,
                 num_workers=2,
                 reverse_order=False,
                 rank=rank,
@@ -356,15 +453,13 @@ def main():
                 )
                 if srcc > best_srcc:
                     best_srcc = srcc
-                    ctx.model.save_pretrained(best_lora_dir)
-                    print(f"    Saved new best LoRA (SRCC={best_srcc:.4f}) to {best_lora_dir}", flush=True)
-                ctx.model.save_pretrained(last_lora_dir)
+                    save_checkpoint_bundle(ctx.model, best_lora_dir, train_meta)
+                    print(f"    Saved new best checkpoint (SRCC={best_srcc:.4f}) to {best_lora_dir}", flush=True)
+                save_checkpoint_bundle(ctx.model, last_lora_dir, train_meta)
                 with open(os.path.join(output_dir, "train_log.json"), "w", encoding="utf-8") as f:
                     json.dump(
                         {
-                            "exp_name": args.exp_name,
-                            "model_path": args.model_path,
-                            "family": ctx.family,
+                            **train_meta,
                             "best_koniq_srcc": best_srcc,
                             "history": history,
                         },
@@ -385,7 +480,7 @@ def main():
             f"best_koniq_srcc={best_srcc:.4f} | peak_vram={peak_gb:.2f} GB"
         )
         if args.skip_eval or stop_early:
-            ctx.model.save_pretrained(last_lora_dir)
+            save_checkpoint_bundle(ctx.model, last_lora_dir, train_meta)
 
     if dist.is_initialized():
         dist.barrier()

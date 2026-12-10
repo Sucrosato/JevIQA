@@ -14,6 +14,17 @@ ORDER = [
     "B0p_qwen25vl_7b_zs",
     "B2_qwen35_4b_lora_koniq",
     "B3_singvl_s1_4b_lora_koniq",
+    "D2_0a_B0_native_res",
+    "D2_0a_B1_native_res",
+    "D2_0a_B2_native_res",
+    "D2_0a_B3_native_res",
+    "D2_0b_B0_prefix_bidir_zs",
+    "D2_A1_qwen35_prefix_bidir_e3",
+    "D2_A2_qwen35_native_res_e3",
+    "D2_A3_qwen35_bidir_singvl_prompt_e3",
+    "D2_V1_qwen35_merger",
+    "D2_V2_qwen35_merger_vitlora",
+    "D2_S1_singvl_best",
 ]
 
 DATASETS = ["KONIQ", "LIVE-WILD", "AGIQA3K", "KADID10K"]

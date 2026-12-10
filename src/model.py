@@ -99,14 +99,24 @@ def resolve_option_tokens(
     family: str,
     config,
     tokenizer,
+    prompt_style: Optional[str] = None,
 ) -> Tuple[List[str], List[int]]:
     """Resolve the 5 single-token option labels and their vocabulary token IDs."""
-    if family == "singvl_s1":
+    style = prompt_style or family
+    if style == "singvl_s1":
         readout = getattr(config, "jev_soft_choice", None)
-        if not readout or "token_ids" not in readout:
-            raise ValueError("SingVL_S1 config missing jev_soft_choice.token_ids")
-        choice_ids = [int(x) for x in readout["token_ids"][:5]]
-        labels = [tokenizer.decode([idx], clean_up_tokenization_spaces=False) for idx in choice_ids]
+        if readout and "token_ids" in readout:
+            choice_ids = [int(x) for x in readout["token_ids"][:5]]
+            labels = [tokenizer.decode([idx], clean_up_tokenization_spaces=False) for idx in choice_ids]
+        else:
+            # Allow Qwen3.5 (same tokenizer) to test SingVL_S1 AA-AE prompt style cleanly
+            labels = ["AA", "AB", "AC", "AD", "AE"]
+            choice_ids = []
+            for lab in labels:
+                enc = tokenizer.encode(lab, add_special_tokens=False)
+                if len(enc) != 1:
+                    raise ValueError(f"SingVL_S1 label {lab!r} did not encode to a single token: {enc}")
+                choice_ids.append(int(enc[0]))
         for lab, idx in zip(labels, choice_ids):
             enc = tokenizer.encode(lab, add_special_tokens=False)
             if enc != [idx] or not re.fullmatch(r"[A-Z]{2}", lab):
@@ -123,6 +133,59 @@ def resolve_option_tokens(
     return labels, ids
 
 
+def _canonical_inner_param_name(name: str) -> str:
+    """Strip DDP / PEFT wrapper prefixes so keys match get_inner_vlm(vlm).state_dict()."""
+    cur = name
+    for prefix in ("vlm.", "module.", "base_model.model."):
+        while cur.startswith(prefix):
+            cur = cur[len(prefix) :]
+    return cur
+
+
+def save_extra_trainable(vlm: nn.Module, save_dir: str) -> List[str]:
+    """Save non-LoRA trainable weights (e.g., unfrozen visual.merger) to extra_trainable.pt."""
+    extra_sd: Dict[str, torch.Tensor] = {}
+    for name, param in vlm.named_parameters():
+        if not param.requires_grad:
+            continue
+        if "lora_" in name:
+            continue
+        canon = _canonical_inner_param_name(name)
+        extra_sd[canon] = param.detach().cpu()
+
+    extra_path = os.path.join(save_dir, "extra_trainable.pt")
+    if extra_sd:
+        os.makedirs(save_dir, exist_ok=True)
+        torch.save(extra_sd, extra_path)
+    elif os.path.exists(extra_path):
+        os.remove(extra_path)
+    return sorted(extra_sd.keys())
+
+
+def load_extra_trainable(vlm: nn.Module, adapter_dir: str) -> List[str]:
+    """Load extra_trainable.pt (if present) into the underlying VLM with strict key verification."""
+    extra_path = os.path.join(adapter_dir, "extra_trainable.pt")
+    if not os.path.exists(extra_path):
+        return []
+    inner = get_inner_vlm(vlm)
+    extra_sd = torch.load(extra_path, map_location="cpu", weights_only=True)
+    if not isinstance(extra_sd, dict) or not extra_sd:
+        return []
+
+    target_sd = inner.state_dict()
+    missing = [k for k in extra_sd if k not in target_sd]
+    if missing:
+        raise KeyError(f"extra_trainable.pt contains keys absent in model: {missing[:5]}")
+    for k, v in extra_sd.items():
+        if tuple(v.shape) != tuple(target_sd[k].shape):
+            raise ValueError(f"Shape mismatch for {k}: {tuple(v.shape)} vs {tuple(target_sd[k].shape)}")
+
+    incompat = inner.load_state_dict(extra_sd, strict=False)
+    if incompat.unexpected_keys:
+        raise RuntimeError(f"Unexpected keys loading extra_trainable.pt: {incompat.unexpected_keys[:5]}")
+    return sorted(extra_sd.keys())
+
+
 @dataclass
 class JevVLMContext:
     family: str
@@ -137,6 +200,9 @@ class JevVLMContext:
     image_factor: int
     min_pixels: int
     max_pixels: int
+    prompt_style: str = ""
+    prefix_bidir: bool = False
+    extra_trainable_keys: Tuple[str, ...] = ()
 
     def encode_batch(
         self,
@@ -149,7 +215,7 @@ class JevVLMContext:
             (model_inputs_dict, seq_lens_tensor, option_weights)
         """
         prompt, weights = build_prompt(
-            family=self.family,
+            family=self.prompt_style or self.family,
             option_labels=self.option_labels,
             reverse_order=reverse_order,
         )
@@ -212,9 +278,14 @@ def load_jev_vlm(
     max_pixels: int = 602112,
     lora_adapter_path: Optional[str] = None,
     merge_lora: bool = False,
+    force_prefix_bidir: bool = False,
+    prompt_style: Optional[str] = None,
 ) -> JevVLMContext:
     """Load VLM + processor in BF16 with SDPA and family-specific contracts."""
     family = detect_model_family(model_path)
+    effective_prompt_style = prompt_style or family
+    use_bidir = (family == "singvl_s1") or bool(force_prefix_bidir)
+
     processor = AutoProcessor.from_pretrained(model_path, local_files_only=True)
     tokenizer = processor.tokenizer
 
@@ -227,23 +298,27 @@ def load_jev_vlm(
     )
     model.config.use_cache = False
 
-    if family == "singvl_s1":
+    if use_bidir:
         apply_singvl_prefix_bidir(model)
 
+    loaded_extra: List[str] = []
     if lora_adapter_path is not None:
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, lora_adapter_path, is_trainable=False)
         if merge_lora:
             model = model.merge_and_unload()
-        if family == "singvl_s1":
+        loaded_extra = load_extra_trainable(model, lora_adapter_path)
+        if use_bidir:
             apply_singvl_prefix_bidir(model)
 
     if device is not None:
         model = model.to(torch.device(device))
 
     inner = get_inner_vlm(model)
-    option_labels, option_ids = resolve_option_tokens(family, inner.config, tokenizer)
+    option_labels, option_ids = resolve_option_tokens(
+        family, inner.config, tokenizer, prompt_style=effective_prompt_style
+    )
 
     image_processor = processor.image_processor
     merge_size = int(getattr(image_processor, "merge_size", 2))
@@ -264,6 +339,9 @@ def load_jev_vlm(
         image_factor=image_factor,
         min_pixels=min_pixels,
         max_pixels=max_pixels,
+        prompt_style=effective_prompt_style,
+        prefix_bidir=use_bidir,
+        extra_trainable_keys=tuple(loaded_extra),
     )
 
 
