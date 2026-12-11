@@ -1,0 +1,117 @@
+=== Stage 0 Probes on GPUs=0,1 (nproc=2) ===
+--- [D2-0a-1] B0 (Qwen3.5-4B ZS) @ native_res (KONIQ, KADID10K) ---
+W1211 02:17:02.400000 3137602 torch/distributed/run.py:792]
+W1211 02:17:02.400000 3137602 torch/distributed/run.py:792] *****************************************
+W1211 02:17:02.400000 3137602 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1211 02:17:02.400000 3137602 torch/distributed/run.py:792] *****************************************
+[D2_0a_B0_native_res] Loading model from /data/langqingqian/scrst/data/models/Qwen3.5-4B (world_size=2, pixels=[65536,1048576], force_bidir=False, prompt_style=auto)...
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+# Evaluation Summary: `D2_0a_B0_native_res`
+- **Model**: `/data/langqingqian/scrst/data/models/Qwen3.5-4B` (family=`qwen3_5`, prompt_style=`qwen3_5`, prefix_bidir=`False`)
+- **LoRA Adapter**: `None (Zero-shot)` (extra_trainable=`0`)
+- **Option Labels / IDs**: `['A', 'B', 'C', 'D', 'E']` / `[32, 33, 34, 35, 36]`
+- **Resolution**: `min_pixels=65536`, `max_pixels=1048576`
+- **Calibration Temp T (fit on KONIQ)**: `1.8317`
+## Multi-Dataset Performance
+| Dataset | N | SRCC | PLCC_raw | PLCC_4p | RMSE_norm | Err-Var SRCC | Err-Ent SRCC | AUROC(Var) | AUROC(Ent) | TS-NLL | TS-ECE | ms/img | Peak VRAM (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| KONIQ | 2010 | 0.7800 | 0.8172 | 0.8204 | 0.3895 | 0.1676 | 0.1610 | 0.6514 | 0.6466 | 1.1786 | 0.2503 | 223.9 | 8.93 |
+| KADID10K | 2000 | 0.6921 | 0.6862 | 0.7013 | 0.7878 | -0.0302 | -0.0708 | 0.4986 | 0.4737 | 1.6083 | 0.0947 | 126.5 | 8.60 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D2_0a_B0_native_res_summary.json and /data/langqingqian/scrst/jeviqa/results/D2_0a_B0_native_res_summary.md
+--- [D2-0a-2] B1 (SingVL_S1_4B ZS) @ native_res (KONIQ, KADID10K) ---
+W1211 02:24:24.945000 3147652 torch/distributed/run.py:792]
+W1211 02:24:24.945000 3147652 torch/distributed/run.py:792] *****************************************
+W1211 02:24:24.945000 3147652 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1211 02:24:24.945000 3147652 torch/distributed/run.py:792] *****************************************
+[D2_0a_B1_native_res] Loading model from /data/langqingqian/scrst/data/models/SingVL_S1_4B (world_size=2, pixels=[65536,1048576], force_bidir=False, prompt_style=auto)...
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+# Evaluation Summary: `D2_0a_B1_native_res`
+- **Model**: `/data/langqingqian/scrst/data/models/SingVL_S1_4B` (family=`singvl_s1`, prompt_style=`singvl_s1`, prefix_bidir=`True`)
+- **LoRA Adapter**: `None (Zero-shot)` (extra_trainable=`0`)
+- **Option Labels / IDs**: `['AA', 'AB', 'AC', 'AD', 'AE']` / `[5840, 1803, 1646, 1745, 13276]`
+- **Resolution**: `min_pixels=65536`, `max_pixels=1048576`
+- **Calibration Temp T (fit on KONIQ)**: `1.2013`
+## Multi-Dataset Performance
+| Dataset | N | SRCC | PLCC_raw | PLCC_4p | RMSE_norm | Err-Var SRCC | Err-Ent SRCC | AUROC(Var) | AUROC(Ent) | TS-NLL | TS-ECE | ms/img | Peak VRAM (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| KONIQ | 2010 | 0.8853 | 0.9075 | 0.9076 | 0.2860 | 0.2181 | 0.2216 | 0.6650 | 0.6675 | 0.9425 | 0.2035 | 226.8 | 8.93 |
+| KADID10K | 2000 | 0.7846 | 0.7610 | 0.7876 | 0.6810 | 0.0305 | 0.0006 | 0.5154 | 0.5001 | 1.4942 | 0.1359 | 127.7 | 8.60 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D2_0a_B1_native_res_summary.json and /data/langqingqian/scrst/jeviqa/results/D2_0a_B1_native_res_summary.md
+--- [D2-0a-3] B2 (Qwen3.5-4B + LoRA) @ native_res (KONIQ, KADID10K) ---
+W1211 02:31:59.624000 3158101 torch/distributed/run.py:792]
+W1211 02:31:59.624000 3158101 torch/distributed/run.py:792] *****************************************
+W1211 02:31:59.624000 3158101 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1211 02:31:59.624000 3158101 torch/distributed/run.py:792] *****************************************
+[D2_0a_B2_native_res] Loading model from /data/langqingqian/scrst/data/models/Qwen3.5-4B (world_size=2, pixels=[65536,1048576], force_bidir=False, prompt_style=auto)...
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+# Evaluation Summary: `D2_0a_B2_native_res`
+- **Model**: `/data/langqingqian/scrst/data/models/Qwen3.5-4B` (family=`qwen3_5`, prompt_style=`qwen3_5`, prefix_bidir=`False`)
+- **LoRA Adapter**: `/data/langqingqian/scrst/jeviqa/outputs/B2_qwen35_4b_lora_koniq/best_lora` (extra_trainable=`0`)
+- **Option Labels / IDs**: `['A', 'B', 'C', 'D', 'E']` / `[32, 33, 34, 35, 36]`
+- **Resolution**: `min_pixels=65536`, `max_pixels=1048576`
+- **Calibration Temp T (fit on KONIQ)**: `1.3016`
+## Multi-Dataset Performance
+| Dataset | N | SRCC | PLCC_raw | PLCC_4p | RMSE_norm | Err-Var SRCC | Err-Ent SRCC | AUROC(Var) | AUROC(Ent) | TS-NLL | TS-ECE | ms/img | Peak VRAM (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| KONIQ | 2010 | 0.9282 | 0.9437 | 0.9443 | 0.2242 | 0.1756 | 0.1762 | 0.6277 | 0.6280 | 0.7831 | 0.3767 | 224.7 | 8.93 |
+| KADID10K | 2000 | 0.6948 | 0.6946 | 0.7032 | 0.7857 | 0.0876 | 0.0871 | 0.5640 | 0.5611 | 1.4079 | 0.0188 | 125.7 | 8.60 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D2_0a_B2_native_res_summary.json and /data/langqingqian/scrst/jeviqa/results/D2_0a_B2_native_res_summary.md
+--- [D2-0a-4] B3 (SingVL_S1_4B + LoRA) @ native_res (KONIQ, KADID10K) ---
+W1211 02:40:08.551000 3169482 torch/distributed/run.py:792]
+W1211 02:40:08.551000 3169482 torch/distributed/run.py:792] *****************************************
+W1211 02:40:08.551000 3169482 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1211 02:40:08.551000 3169482 torch/distributed/run.py:792] *****************************************
+[D2_0a_B3_native_res] Loading model from /data/langqingqian/scrst/data/models/SingVL_S1_4B (world_size=2, pixels=[65536,1048576], force_bidir=False, prompt_style=auto)...
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+# Evaluation Summary: `D2_0a_B3_native_res`
+- **Model**: `/data/langqingqian/scrst/data/models/SingVL_S1_4B` (family=`singvl_s1`, prompt_style=`singvl_s1`, prefix_bidir=`True`)
+- **LoRA Adapter**: `/data/langqingqian/scrst/jeviqa/outputs/B3_singvl_s1_4b_lora_koniq/best_lora` (extra_trainable=`0`)
+- **Option Labels / IDs**: `['AA', 'AB', 'AC', 'AD', 'AE']` / `[5840, 1803, 1646, 1745, 13276]`
+- **Resolution**: `min_pixels=65536`, `max_pixels=1048576`
+- **Calibration Temp T (fit on KONIQ)**: `1.3231`
+## Multi-Dataset Performance
+| Dataset | N | SRCC | PLCC_raw | PLCC_4p | RMSE_norm | Err-Var SRCC | Err-Ent SRCC | AUROC(Var) | AUROC(Ent) | TS-NLL | TS-ECE | ms/img | Peak VRAM (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| KONIQ | 2010 | 0.9311 | 0.9467 | 0.9468 | 0.2191 | 0.1701 | 0.1709 | 0.6160 | 0.6174 | 0.7954 | 0.3771 | 227.2 | 8.93 |
+| KADID10K | 2000 | 0.7251 | 0.7141 | 0.7312 | 0.7539 | 0.0211 | 0.0273 | 0.5084 | 0.5105 | 1.4383 | 0.0479 | 128.2 | 8.60 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D2_0a_B3_native_res_summary.json and /data/langqingqian/scrst/jeviqa/results/D2_0a_B3_native_res_summary.md
+--- [D2-0b] B0 (Qwen3.5-4B ZS) + force_prefix_bidir (full 4 datasets + order bias) ---
+W1211 02:48:29.327000 3180980 torch/distributed/run.py:792]
+W1211 02:48:29.327000 3180980 torch/distributed/run.py:792] *****************************************
+W1211 02:48:29.327000 3180980 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1211 02:48:29.327000 3180980 torch/distributed/run.py:792] *****************************************
+[D2_0b_B0_prefix_bidir_zs] Loading model from /data/langqingqian/scrst/data/models/Qwen3.5-4B (world_size=2, pixels=[200704,602112], force_bidir=True, prompt_style=auto)...
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+# Evaluation Summary: `D2_0b_B0_prefix_bidir_zs`
+- **Model**: `/data/langqingqian/scrst/data/models/Qwen3.5-4B` (family=`qwen3_5`, prompt_style=`qwen3_5`, prefix_bidir=`True`)
+- **LoRA Adapter**: `None (Zero-shot)` (extra_trainable=`0`)
+- **Option Labels / IDs**: `['A', 'B', 'C', 'D', 'E']` / `[32, 33, 34, 35, 36]`
+- **Resolution**: `min_pixels=200704`, `max_pixels=602112`
+- **Calibration Temp T (fit on KONIQ)**: `3.1167`
+## Multi-Dataset Performance
+| Dataset | N | SRCC | PLCC_raw | PLCC_4p | RMSE_norm | Err-Var SRCC | Err-Ent SRCC | AUROC(Var) | AUROC(Ent) | TS-NLL | TS-ECE | ms/img | Peak VRAM (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| KONIQ | 2010 | 0.7500 | 0.7909 | 0.8008 | 0.4080 | 0.1036 | 0.0931 | 0.6020 | 0.5931 | 1.1873 | 0.2592 | 182.4 | 8.90 |
+| LIVE-WILD | 1162 | 0.7942 | 0.8233 | 0.8309 | 0.5075 | 0.1110 | 0.1123 | 0.6165 | 0.6170 | 1.2812 | 0.2497 | 130.2 | 8.66 |
+| AGIQA3K | 2982 | 0.7564 | 0.8172 | 0.8296 | 0.4964 | 0.0834 | 0.0751 | 0.5791 | 0.5739 | 1.3703 | 0.1661 | 130.9 | 8.61 |
+| KADID10K | 2000 | 0.6279 | 0.6045 | 0.6458 | 0.8438 | -0.1216 | -0.1278 | 0.4425 | 0.4336 | 1.6113 | 0.0658 | 128.9 | 8.61 |
+## Order-Bias Probe (LIVE-WILD Forward vs Reverse)
+| Metric | Value |
+| :--- | ---: |
+| SRCC_fwd | 0.7942 |
+| SRCC_rev | 0.8113 |
+| Delta_SRCC (rev - fwd) | +0.0170 |
+| Mean \|s_fwd - s_rev\| | 0.5242 |
+| Mean (s_fwd - s_rev) | +0.5241 |
+| Fwd-Rev SRCC | 0.9771 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D2_0b_B0_prefix_bidir_zs_summary.json and /data/langqingqian/scrst/jeviqa/results/D2_0b_B0_prefix_bidir_zs_summary.md
+=== Stage 0 Probes Completed ===
