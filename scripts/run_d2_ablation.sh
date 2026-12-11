@@ -62,22 +62,19 @@ case "$EXP" in
     EXP_NAME="D2_V1_qwen35_merger_e${EPOCHS}"
     MODEL_PATH="$MODELS/Qwen3.5-4B"
     PORT=29621
-    TRAIN_EXTRA+=(--min-pixels 65536 --max-pixels 1048576 --unfreeze-projector --vision-lr 2e-5)
-    EVAL_EXTRA+=(--min-pixels 65536 --max-pixels 1048576)
+    TRAIN_EXTRA+=(--unfreeze-projector --vision-lr 2e-5)
     ;;
   D2-V2)
     EXP_NAME="D2_V2_qwen35_merger_vitlora_e${EPOCHS}"
     MODEL_PATH="$MODELS/Qwen3.5-4B"
     PORT=29622
-    TRAIN_EXTRA+=(--min-pixels 65536 --max-pixels 1048576 --unfreeze-projector --vision-lora-r 8 --vision-lr 2e-5)
-    EVAL_EXTRA+=(--min-pixels 65536 --max-pixels 1048576)
+    TRAIN_EXTRA+=(--unfreeze-projector --vision-lora-r 8 --vision-lr 2e-5)
     ;;
   D2-S1)
     EXP_NAME="D2_S1_singvl_best_e${EPOCHS}"
     MODEL_PATH="$MODELS/SingVL_S1_4B"
     PORT=29631
-    TRAIN_EXTRA+=(--min-pixels 65536 --max-pixels 1048576 --unfreeze-projector --vision-lr 2e-5)
-    EVAL_EXTRA+=(--min-pixels 65536 --max-pixels 1048576)
+    TRAIN_EXTRA+=(--unfreeze-projector --vision-lr 2e-5)
     ;;
   *)
     echo "Unknown EXP=$EXP" >&2

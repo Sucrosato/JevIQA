@@ -22,9 +22,9 @@ ORDER = [
     "D2_A1_qwen35_prefix_bidir_e3",
     "D2_A2_qwen35_native_res_e3",
     "D2_A3_qwen35_bidir_singvl_prompt_e3",
-    "D2_V1_qwen35_merger",
-    "D2_V2_qwen35_merger_vitlora",
-    "D2_S1_singvl_best",
+    "D2_V1_qwen35_merger_e3",
+    "D2_V2_qwen35_merger_vitlora_e3",
+    "D2_S1_singvl_best_e3",
 ]
 
 DATASETS = ["KONIQ", "LIVE-WILD", "AGIQA3K", "KADID10K"]
