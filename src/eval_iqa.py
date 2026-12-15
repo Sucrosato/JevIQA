@@ -164,7 +164,7 @@ def format_summary_markdown(summary: dict) -> str:
         f"# Evaluation Summary: `{summary['exp_name']}`",
         "",
         f"- **Model**: `{summary['model_path']}` (family=`{summary['family']}`, prompt_style=`{summary.get('prompt_style', summary['family'])}`, prefix_bidir=`{summary.get('prefix_bidir', summary['family'] == 'singvl_s1')}`)",
-        f"- **LoRA Adapter**: `{summary.get('lora_adapter') or 'None (Zero-shot)'}` (extra_trainable=`{summary.get('extra_trainable_count', 0)}`)",
+        f"- **LoRA Adapter**: `{summary.get('lora_adapter') or 'None (Zero-shot)'}` (extra_trainable=`{summary.get('extra_trainable_count', 0)}`, weight_alpha=`{summary.get('weight_alpha', 1.0)}`)",
         f"- **Option Labels / IDs**: `{summary['option_labels']}` / `{summary['option_ids']}`",
         f"- **Resolution**: `min_pixels={summary['min_pixels']}`, `max_pixels={summary['max_pixels']}`",
         f"- **Calibration Temp T (fit on KONIQ)**: `{summary['koniq_temp_T']:.4f}`",
@@ -209,6 +209,7 @@ def main():
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--lora-adapter", default=None)
     parser.add_argument("--merge-lora", action="store_true")
+    parser.add_argument("--weight-alpha", type=float, default=1.0, help="WiSE-FT interpolation weight in [0, 1]")
     parser.add_argument("--min-pixels", type=int, default=None)
     parser.add_argument("--max-pixels", type=int, default=None)
     parser.add_argument("--force-prefix-bidir", action="store_true")
@@ -250,6 +251,7 @@ def main():
         merge_lora=args.merge_lora,
         force_prefix_bidir=args.force_prefix_bidir,
         prompt_style=args.prompt_style,
+        weight_alpha=args.weight_alpha,
     )
 
     eval_specs = cfg["datasets"]["eval"]
@@ -331,6 +333,7 @@ def main():
             "prefix_bidir": ctx.prefix_bidir,
             "lora_adapter": args.lora_adapter,
             "extra_trainable_count": len(ctx.extra_trainable_keys),
+            "weight_alpha": args.weight_alpha,
             "option_labels": ctx.option_labels,
             "option_ids": ctx.option_ids,
             "min_pixels": min_pixels,

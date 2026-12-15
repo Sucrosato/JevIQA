@@ -109,6 +109,11 @@ def main():
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--vision-lr", type=float, default=None)
     parser.add_argument("--lambda-vocab", type=float, default=None)
+    parser.add_argument("--order-aug-prob", type=float, default=0.0, help="Prob of reversing option order during training")
+    parser.add_argument("--anchor-logits-path", default=None, help="Precomputed frozen base logits .pt for Anchor-KL")
+    parser.add_argument("--lambda-anchor-kl", type=float, default=0.0, help="Weight for Anchor-KL against frozen base")
+    parser.add_argument("--anchor-temp", type=float, default=1.0, help="Temperature for anchor softmax probs")
+    parser.add_argument("--lambda-l2sp", type=float, default=0.0, help="Weight for L2-SP anchoring toward pretrained weights")
     parser.add_argument("--min-pixels", type=int, default=None)
     parser.add_argument("--max-pixels", type=int, default=None)
     parser.add_argument("--force-prefix-bidir", action="store_true")
@@ -237,7 +242,33 @@ def main():
             inner.enable_input_require_grads()
 
     ctx.model = vlm
-    wrapper = JevIQATrainWrapper(vlm, ctx.option_ids, lambda_vocab=lambda_vocab).to(device)
+    wrapper = JevIQATrainWrapper(
+        vlm,
+        ctx.option_ids,
+        lambda_vocab=lambda_vocab,
+        lambda_anchor_kl=args.lambda_anchor_kl,
+    ).to(device)
+
+    # Snapshot pretrained non-LoRA trainable weights (e.g. visual.merger) for L2-SP anchoring
+    l2sp_anchors = []
+    if args.lambda_l2sp > 0.0:
+        for n, p in wrapper.named_parameters():
+            if not p.requires_grad:
+                continue
+            if "lora_" in n:
+                l2sp_anchors.append((p, None))  # LoRA shrinks toward 0
+            else:
+                l2sp_anchors.append((p, p.detach().clone()))  # Merger shrinks toward pretrained W0
+
+    anchor_fwd = anchor_rev = None
+    if args.lambda_anchor_kl > 0.0:
+        if not args.anchor_logits_path or not os.path.exists(args.anchor_logits_path):
+            raise FileNotFoundError(f"Anchor-KL requested but missing --anchor-logits-path: {args.anchor_logits_path}")
+        anc_data = torch.load(args.anchor_logits_path, map_location="cpu", weights_only=True)
+        anchor_fwd = torch.softmax(anc_data["fwd"].float() / float(args.anchor_temp), dim=-1)
+        anchor_rev = torch.softmax(anc_data["rev"].float() / float(args.anchor_temp), dim=-1)
+        if rank == 0:
+            print(f"[{args.exp_name}] Loaded anchor logits from {args.anchor_logits_path} (N={len(anchor_fwd)}, lambda={args.lambda_anchor_kl}, T={args.anchor_temp})")
 
     lang_params = [
         p for n, p in wrapper.named_parameters() if p.requires_grad and "visual" not in n
@@ -278,6 +309,10 @@ def main():
         "lr": lr,
         "vision_lr": vision_lr,
         "lambda_vocab": lambda_vocab,
+        "order_aug_prob": args.order_aug_prob,
+        "lambda_anchor_kl": args.lambda_anchor_kl,
+        "anchor_temp": args.anchor_temp,
+        "lambda_l2sp": args.lambda_l2sp,
         "unfreeze_projector": unfreeze_proj,
         "vision_lora_r": vision_lora_r,
         "vision_lora_alpha": vision_lora_alpha,
@@ -355,17 +390,26 @@ def main():
         running_loss = 0.0
         running_kl = 0.0
         running_vocab = 0.0
+        running_anc = 0.0
+        running_l2sp = 0.0
         micro_count = 0
         t_ep_start = time.perf_counter()
 
         for step_idx, items in enumerate(train_loader, start=1):
             images = [it["image"] for it in items]
-            soft_targets = torch.tensor(
-                np.stack([it["soft_target"] for it in items], axis=0),
-                dtype=torch.float32,
-                device=device,
-            )
-            batch_cpu, seq_lens, _ = ctx.encode_batch(images, reverse_order=False)
+            rev_flag = (args.order_aug_prob > 0.0) and (random.random() < args.order_aug_prob)
+            soft_np = np.stack([it["soft_target"] for it in items], axis=0)
+            if rev_flag:
+                soft_np = soft_np[:, ::-1].copy()
+            soft_targets = torch.tensor(soft_np, dtype=torch.float32, device=device)
+
+            anc_probs = None
+            if anchor_fwd is not None:
+                idxs = [int(it["index"]) for it in items]
+                anc_src = anchor_rev if rev_flag else anchor_fwd
+                anc_probs = anc_src[idxs].to(device=device, dtype=torch.float32)
+
+            batch_cpu, seq_lens, _ = ctx.encode_batch(images, reverse_order=rev_flag)
             batch_dev = {k: v.to(device, non_blocking=True) for k, v in batch_cpu.items()}
 
             is_sync_step = (step_idx % grad_accum == 0) or (step_idx == len(train_loader))
@@ -376,15 +420,27 @@ def main():
             )
 
             with sync_ctx:
-                out = ddp_model(batch_dev, seq_lens, soft_targets)
-                loss = out["loss"] / grad_accum
+                out = ddp_model(batch_dev, seq_lens, soft_targets, anchor_probs=anc_probs)
+                step_loss = out["loss"]
+                l2sp_val = 0.0
+                if args.lambda_l2sp > 0.0 and l2sp_anchors:
+                    reg = torch.zeros((), device=device, dtype=torch.float32)
+                    for p, p0 in l2sp_anchors:
+                        diff = p.float() if p0 is None else (p.float() - p0.float())
+                        reg = reg + diff.pow(2).sum()
+                    l2sp_term = 0.5 * float(args.lambda_l2sp) * reg
+                    step_loss = step_loss + l2sp_term
+                    l2sp_val = float(l2sp_term.detach().item())
+                loss = step_loss / grad_accum
                 if not torch.isfinite(loss).item():
                     raise RuntimeError(f"Non-finite training loss at epoch={epoch} step={step_idx}: {out}")
                 loss.backward()
 
-            running_loss += out["loss"].item()
+            running_loss += float(step_loss.detach().item())
             running_kl += out["loss_kl"].item()
             running_vocab += out["loss_vocab"].item()
+            running_anc += out["loss_anchor"].item()
+            running_l2sp += l2sp_val
             micro_count += 1
 
             if is_sync_step:
@@ -398,15 +454,17 @@ def main():
                     avg_l = running_loss / micro_count
                     avg_kl = running_kl / micro_count
                     avg_v = running_vocab / micro_count
+                    avg_a = running_anc / micro_count
+                    avg_sp = running_l2sp / micro_count
                     cur_lr = scheduler.get_last_lr()[0]
                     peak_gb = torch.cuda.max_memory_allocated(device) / (1024 ** 3)
                     print(
                         f"  [E{epoch}/{epochs} step {global_step}/{total_opt_steps}] "
-                        f"loss={avg_l:.4f} (kl={avg_kl:.4f}, vocab={avg_v:.4f}) | "
+                        f"loss={avg_l:.4f} (kl={avg_kl:.4f}, vocab={avg_v:.4f}, anc={avg_a:.4f}, l2sp={avg_sp:.4f}) | "
                         f"gnorm={float(grad_norm):.3f} | lr={cur_lr:.2e} | peak_vram={peak_gb:.2f}GB",
                         flush=True,
                     )
-                    running_loss = running_kl = running_vocab = 0.0
+                    running_loss = running_kl = running_vocab = running_anc = running_l2sp = 0.0
                     micro_count = 0
 
                 if args.max_steps is not None and global_step >= args.max_steps:

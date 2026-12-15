@@ -162,8 +162,8 @@ def save_extra_trainable(vlm: nn.Module, save_dir: str) -> List[str]:
     return sorted(extra_sd.keys())
 
 
-def load_extra_trainable(vlm: nn.Module, adapter_dir: str) -> List[str]:
-    """Load extra_trainable.pt (if present) into the underlying VLM with strict key verification."""
+def load_extra_trainable(vlm: nn.Module, adapter_dir: str, alpha: float = 1.0) -> List[str]:
+    """Load extra_trainable.pt (if present) into the underlying VLM with optional WiSE-FT alpha blending."""
     extra_path = os.path.join(adapter_dir, "extra_trainable.pt")
     if not os.path.exists(extra_path):
         return []
@@ -176,11 +176,17 @@ def load_extra_trainable(vlm: nn.Module, adapter_dir: str) -> List[str]:
     missing = [k for k in extra_sd if k not in target_sd]
     if missing:
         raise KeyError(f"extra_trainable.pt contains keys absent in model: {missing[:5]}")
+    blended_sd: Dict[str, torch.Tensor] = {}
     for k, v in extra_sd.items():
         if tuple(v.shape) != tuple(target_sd[k].shape):
             raise ValueError(f"Shape mismatch for {k}: {tuple(v.shape)} vs {tuple(target_sd[k].shape)}")
+        if alpha != 1.0:
+            base_t = target_sd[k].detach().cpu().float()
+            blended_sd[k] = ((1.0 - alpha) * base_t + alpha * v.float()).to(target_sd[k].dtype)
+        else:
+            blended_sd[k] = v
 
-    incompat = inner.load_state_dict(extra_sd, strict=False)
+    incompat = inner.load_state_dict(blended_sd, strict=False)
     if incompat.unexpected_keys:
         raise RuntimeError(f"Unexpected keys loading extra_trainable.pt: {incompat.unexpected_keys[:5]}")
     return sorted(extra_sd.keys())
@@ -280,6 +286,7 @@ def load_jev_vlm(
     merge_lora: bool = False,
     force_prefix_bidir: bool = False,
     prompt_style: Optional[str] = None,
+    weight_alpha: float = 1.0,
 ) -> JevVLMContext:
     """Load VLM + processor in BF16 with SDPA and family-specific contracts."""
     family = detect_model_family(model_path)
@@ -306,9 +313,14 @@ def load_jev_vlm(
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, lora_adapter_path, is_trainable=False)
+        if weight_alpha != 1.0:
+            with torch.no_grad():
+                for pname, param in model.named_parameters():
+                    if "lora_B" in pname:
+                        param.mul_(weight_alpha)
         if merge_lora:
             model = model.merge_and_unload()
-        loaded_extra = load_extra_trainable(model, lora_adapter_path)
+        loaded_extra = load_extra_trainable(model, lora_adapter_path, alpha=weight_alpha)
         if use_bidir:
             apply_singvl_prefix_bidir(model)
 
@@ -372,24 +384,27 @@ def forward_last_token_logits(
 
 
 class JevIQATrainWrapper(nn.Module):
-    """DDP-safe nn.Module wrapper for single-step soft-label KL + vocab CE training."""
+    """DDP-safe nn.Module wrapper for single-step soft-label KL + vocab CE + optional Anchor-KL."""
 
     def __init__(
         self,
         vlm: nn.Module,
         option_ids: Sequence[int],
         lambda_vocab: float = 0.05,
+        lambda_anchor_kl: float = 0.0,
     ) -> None:
         super().__init__()
         self.vlm = vlm
         self.register_buffer("option_ids", torch.tensor(list(option_ids), dtype=torch.long), persistent=False)
         self.lambda_vocab = float(lambda_vocab)
+        self.lambda_anchor_kl = float(lambda_anchor_kl)
 
     def forward(
         self,
         model_inputs: Dict[str, torch.Tensor],
         seq_lens: torch.Tensor,
         soft_targets: torch.Tensor,
+        anchor_probs: Optional[torch.Tensor] = None,
     ) -> Dict[str, torch.Tensor]:
         full_logits = forward_last_token_logits(self.vlm, model_inputs, seq_lens).float()
         cand_logits = full_logits.index_select(dim=-1, index=self.option_ids)  # (B, 5)
@@ -405,10 +420,17 @@ class JevIQATrainWrapper(nn.Module):
         else:
             loss_vocab = torch.zeros_like(loss_kl)
 
-        loss = loss_kl + self.lambda_vocab * loss_vocab
+        if self.lambda_anchor_kl > 0.0 and anchor_probs is not None:
+            anc = anchor_probs.to(device=cand_logits.device, dtype=torch.float32)
+            loss_anchor = F.kl_div(log_probs_5, anc, reduction="batchmean")
+        else:
+            loss_anchor = torch.zeros_like(loss_kl)
+
+        loss = loss_kl + self.lambda_vocab * loss_vocab + self.lambda_anchor_kl * loss_anchor
         return {
             "loss": loss,
             "loss_kl": loss_kl.detach(),
             "loss_vocab": loss_vocab.detach(),
+            "loss_anchor": loss_anchor.detach(),
             "cand_logits": cand_logits.detach(),
         }
