@@ -74,7 +74,7 @@ case "$EXP" in
     EXP_NAME="D2_S1_singvl_best_e${EPOCHS}"
     MODEL_PATH="$MODELS/SingVL_S1_4B"
     PORT=29631
-    TRAIN_EXTRA+=(--unfreeze-projector --vision-lr 2e-5)
+    TRAIN_EXTRA+=(--unfreeze-projector --vision-lora-r 8 --vision-lr 2e-5)
     ;;
   *)
     echo "Unknown EXP=$EXP" >&2
