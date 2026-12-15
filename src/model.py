@@ -384,7 +384,7 @@ def forward_last_token_logits(
 
 
 class JevIQATrainWrapper(nn.Module):
-    """DDP-safe nn.Module wrapper for single-step soft-label KL + vocab CE + optional Anchor-KL."""
+    """DDP-safe nn.Module wrapper for single-step KL + vocab CE + Anchor-KL + EMD + Thurstone Fidelity + PLCC."""
 
     def __init__(
         self,
@@ -392,12 +392,18 @@ class JevIQATrainWrapper(nn.Module):
         option_ids: Sequence[int],
         lambda_vocab: float = 0.05,
         lambda_anchor_kl: float = 0.0,
+        lambda_emd: float = 0.0,
+        lambda_fid: float = 0.0,
+        lambda_plcc: float = 0.0,
     ) -> None:
         super().__init__()
         self.vlm = vlm
         self.register_buffer("option_ids", torch.tensor(list(option_ids), dtype=torch.long), persistent=False)
         self.lambda_vocab = float(lambda_vocab)
         self.lambda_anchor_kl = float(lambda_anchor_kl)
+        self.lambda_emd = float(lambda_emd)
+        self.lambda_fid = float(lambda_fid)
+        self.lambda_plcc = float(lambda_plcc)
 
     def forward(
         self,
@@ -405,14 +411,17 @@ class JevIQATrainWrapper(nn.Module):
         seq_lens: torch.Tensor,
         soft_targets: torch.Tensor,
         anchor_probs: Optional[torch.Tensor] = None,
+        option_weights: Optional[torch.Tensor] = None,
     ) -> Dict[str, torch.Tensor]:
         full_logits = forward_last_token_logits(self.vlm, model_inputs, seq_lens).float()
         cand_logits = full_logits.index_select(dim=-1, index=self.option_ids)  # (B, 5)
         log_probs_5 = F.log_softmax(cand_logits, dim=-1)
+        probs_5 = torch.softmax(cand_logits, dim=-1)
         targets = soft_targets.to(device=cand_logits.device, dtype=torch.float32)
-        # KL(q || p) = sum q * (log q - log p)
+        # 1. Soft-label KL(q || p)
         loss_kl = F.kl_div(log_probs_5, targets, reduction="batchmean")
 
+        # 2. Optional full-vocab CE anchor
         if self.lambda_vocab > 0.0:
             y_idx = targets.argmax(dim=-1)  # (B,) in 0..4
             y_vocab = self.option_ids[y_idx]  # (B,)
@@ -420,17 +429,81 @@ class JevIQATrainWrapper(nn.Module):
         else:
             loss_vocab = torch.zeros_like(loss_kl)
 
+        # 3. Optional Anchor-KL against frozen pretrained base
         if self.lambda_anchor_kl > 0.0 and anchor_probs is not None:
             anc = anchor_probs.to(device=cand_logits.device, dtype=torch.float32)
             loss_anchor = F.kl_div(log_probs_5, anc, reduction="batchmean")
         else:
             loss_anchor = torch.zeros_like(loss_kl)
 
-        loss = loss_kl + self.lambda_vocab * loss_vocab + self.lambda_anchor_kl * loss_anchor
+        # 4. Optional Squared EMD (Wasserstein-2 over CDFs; invariant to option order flip)
+        if self.lambda_emd > 0.0:
+            cdf_p = torch.cumsum(probs_5, dim=-1)[..., :-1]
+            cdf_q = torch.cumsum(targets, dim=-1)[..., :-1]
+            loss_emd = (cdf_p - cdf_q).pow(2).sum(dim=-1).mean()
+        else:
+            loss_emd = torch.zeros_like(loss_kl)
+
+        # 5. Optional Variance-Aware Thurstone Fidelity Loss + Batch PLCC Loss
+        loss_fid = torch.zeros_like(loss_kl)
+        loss_plcc = torch.zeros_like(loss_kl)
+        if self.lambda_fid > 0.0 or self.lambda_plcc > 0.0:
+            if option_weights is None:
+                w = torch.arange(5, device=cand_logits.device, dtype=torch.float32)
+            else:
+                w = option_weights.to(device=cand_logits.device, dtype=torch.float32)
+            pred_s = (probs_5 * w[None, :]).sum(dim=-1)
+            pred_v = (probs_5 * (w[None, :] - pred_s[:, None]).pow(2)).sum(dim=-1)
+            gt_s = (targets * w[None, :]).sum(dim=-1)
+            gt_v = (targets * (w[None, :] - gt_s[:, None]).pow(2)).sum(dim=-1)
+
+            # Differentiable cross-rank gather for richer pairwise & PLCC statistics
+            if torch.distributed.is_available() and torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1:
+                import torch.distributed.nn.functional as dist_fn
+                all_ps = torch.cat(dist_fn.all_gather(pred_s), dim=0)
+                all_pv = torch.cat(dist_fn.all_gather(pred_v), dim=0)
+                all_gs = torch.cat(dist_fn.all_gather(gt_s), dim=0)
+                all_gv = torch.cat(dist_fn.all_gather(gt_v), dim=0)
+            else:
+                all_ps, all_pv, all_gs, all_gv = pred_s, pred_v, gt_s, gt_v
+
+            g = all_ps.size(0)
+            if self.lambda_fid > 0.0 and g >= 2:
+                inv_sqrt2 = 0.7071067811865475
+                dp = all_ps[:, None] - all_ps[None, :]
+                vp = torch.sqrt((all_pv[:, None] + all_pv[None, :]).clamp_min(1e-4))
+                p_ij = (0.5 * (1.0 + torch.erf((dp / vp) * inv_sqrt2))).clamp(1e-6, 1.0 - 1e-6)
+
+                dg = all_gs[:, None] - all_gs[None, :]
+                vg = torch.sqrt((all_gv[:, None] + all_gv[None, :]).clamp_min(1e-4))
+                q_ij = (0.5 * (1.0 + torch.erf((dg / vg) * inv_sqrt2))).clamp(1e-6, 1.0 - 1e-6)
+
+                fid_mat = 1.0 - (torch.sqrt(p_ij * q_ij + 1e-8) + torch.sqrt((1.0 - p_ij) * (1.0 - q_ij) + 1e-8))
+                eye_mask = ~torch.eye(g, dtype=torch.bool, device=cand_logits.device)
+                loss_fid = fid_mat[eye_mask].mean()
+
+            if self.lambda_plcc > 0.0 and g >= 4:
+                ps_c = all_ps - all_ps.mean()
+                gs_c = all_gs - all_gs.mean()
+                denom = torch.sqrt((ps_c.pow(2).sum() + 1e-6) * (gs_c.pow(2).sum() + 1e-6))
+                plcc = (ps_c * gs_c).sum() / denom
+                loss_plcc = 0.5 * (1.0 - plcc.clamp(-1.0, 1.0))
+
+        loss = (
+            loss_kl
+            + self.lambda_vocab * loss_vocab
+            + self.lambda_anchor_kl * loss_anchor
+            + self.lambda_emd * loss_emd
+            + self.lambda_fid * loss_fid
+            + self.lambda_plcc * loss_plcc
+        )
         return {
             "loss": loss,
             "loss_kl": loss_kl.detach(),
             "loss_vocab": loss_vocab.detach(),
             "loss_anchor": loss_anchor.detach(),
+            "loss_emd": loss_emd.detach(),
+            "loss_fid": loss_fid.detach(),
+            "loss_plcc": loss_plcc.detach(),
             "cand_logits": cand_logits.detach(),
         }
