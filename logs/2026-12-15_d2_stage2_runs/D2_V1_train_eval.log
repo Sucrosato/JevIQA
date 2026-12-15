@@ -1,0 +1,94 @@
+=== Training D2_V1_qwen35_merger_e3 on GPUs=2,5 (nproc=2, grad_accum=8, epochs=3) ===
+W1215 11:28:25.623000 1873941 torch/distributed/run.py:792]
+W1215 11:28:25.623000 1873941 torch/distributed/run.py:792] *****************************************
+W1215 11:28:25.623000 1873941 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1215 11:28:25.623000 1873941 torch/distributed/run.py:792] *****************************************
+[D2_V1_qwen35_merger_e3] world_size=2 | bs/gpu=2 | grad_accum=8 | global_bs=32 | epochs=3 | lr=0.0001 | vision_lr=2e-05 | lambda_vocab=0.05 | pixels=[200704, 602112] | force_bidir=False | prompt_style=auto | unfreeze_proj=True | vision_lora_r=0
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+/data/langqingqian/scrst/envs/jev-iqa/lib/python3.12/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+warnings.warn(
+/data/langqingqian/scrst/envs/jev-iqa/lib/python3.12/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+warnings.warn(
+[D2_V1_qwen35_merger_e3] Matched 200 lang + 0 vis linear layers | Trainable: 57,745,920 / 4,569,739,776 (1.264%) | Lang: 30,474,240 | VisLoRA: 0 | VisMerger: 27,271,680
+[D2_V1_qwen35_merger_e3] Train samples=7046 | microbatches/epoch=1761 | opt_steps/epoch=221 | total_opt_steps=663 | warmup=33
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+[E1/3 step 1/663] loss=0.7216 (kl=0.6644, vocab=1.1437) | gnorm=24.857 | lr=3.03e-06 | peak_vram=9.75GB
+[E1/3 step 2/663] loss=0.4872 (kl=0.4358, vocab=1.0292) | gnorm=15.901 | lr=6.06e-06 | peak_vram=10.07GB
+[E1/3 step 3/663] loss=0.4407 (kl=0.3915, vocab=0.9826) | gnorm=16.129 | lr=9.09e-06 | peak_vram=10.08GB
+[E1/3 step 4/663] loss=0.4133 (kl=0.3682, vocab=0.9006) | gnorm=13.454 | lr=1.21e-05 | peak_vram=10.08GB
+[E1/3 step 5/663] loss=0.3467 (kl=0.2965, vocab=1.0040) | gnorm=11.575 | lr=1.52e-05 | peak_vram=10.08GB
+[E1/3 step 20/663] loss=0.2261 (kl=0.1846, vocab=0.8301) | gnorm=2.612 | lr=6.06e-05 | peak_vram=10.08GB
+[E1/3 step 40/663] loss=0.1362 (kl=0.0987, vocab=0.7511) | gnorm=1.318 | lr=1.00e-04 | peak_vram=10.08GB
+[E1/3 step 60/663] loss=0.1255 (kl=0.0877, vocab=0.7557) | gnorm=2.527 | lr=9.95e-05 | peak_vram=10.08GB
+[E1/3 step 80/663] loss=0.1051 (kl=0.0692, vocab=0.7177) | gnorm=0.987 | lr=9.86e-05 | peak_vram=10.08GB
+[E1/3 step 100/663] loss=0.1044 (kl=0.0685, vocab=0.7181) | gnorm=0.692 | lr=9.72e-05 | peak_vram=10.08GB
+[E1/3 step 120/663] loss=0.1008 (kl=0.0658, vocab=0.7010) | gnorm=2.090 | lr=9.54e-05 | peak_vram=10.08GB
+[E1/3 step 140/663] loss=0.0989 (kl=0.0638, vocab=0.7010) | gnorm=1.550 | lr=9.30e-05 | peak_vram=10.08GB
+[E1/3 step 160/663] loss=0.1065 (kl=0.0710, vocab=0.7103) | gnorm=0.992 | lr=9.03e-05 | peak_vram=10.08GB
+[E1/3 step 180/663] loss=0.1020 (kl=0.0657, vocab=0.7260) | gnorm=1.270 | lr=8.72e-05 | peak_vram=10.08GB
+[E1/3 step 200/663] loss=0.0993 (kl=0.0645, vocab=0.6954) | gnorm=1.063 | lr=8.36e-05 | peak_vram=10.08GB
+[E1/3 step 220/663] loss=0.1029 (kl=0.0675, vocab=0.7096) | gnorm=0.736 | lr=7.98e-05 | peak_vram=10.08GB
+==> [Epoch 1/3 done in 37.8m] KONIQ SRCC=0.9239 | PLCC_4p=0.9385 | RMSE_norm=0.2353 | Err-Var SRCC=0.1714
+Saved new best checkpoint (SRCC=0.9239) to /data/langqingqian/scrst/jeviqa/outputs/D2_V1_qwen35_merger_e3/best_lora
+[E2/3 step 240/663] loss=0.0881 (kl=0.0543, vocab=0.6764) | gnorm=0.671 | lr=7.56e-05 | peak_vram=10.08GB
+[E2/3 step 260/663] loss=0.0843 (kl=0.0506, vocab=0.6746) | gnorm=0.903 | lr=7.12e-05 | peak_vram=10.08GB
+[E2/3 step 280/663] loss=0.0831 (kl=0.0491, vocab=0.6789) | gnorm=1.211 | lr=6.66e-05 | peak_vram=10.08GB
+[E2/3 step 300/663] loss=0.0812 (kl=0.0466, vocab=0.6920) | gnorm=0.742 | lr=6.19e-05 | peak_vram=10.08GB
+[E2/3 step 320/663] loss=0.0815 (kl=0.0480, vocab=0.6706) | gnorm=0.807 | lr=5.70e-05 | peak_vram=10.08GB
+[E2/3 step 340/663] loss=0.0932 (kl=0.0593, vocab=0.6776) | gnorm=0.824 | lr=5.20e-05 | peak_vram=10.08GB
+[E2/3 step 360/663] loss=0.0861 (kl=0.0513, vocab=0.6952) | gnorm=1.467 | lr=4.70e-05 | peak_vram=10.08GB
+[E2/3 step 380/663] loss=0.0733 (kl=0.0397, vocab=0.6720) | gnorm=0.876 | lr=4.21e-05 | peak_vram=10.08GB
+[E2/3 step 400/663] loss=0.0883 (kl=0.0539, vocab=0.6881) | gnorm=0.795 | lr=3.72e-05 | peak_vram=10.08GB
+[E2/3 step 420/663] loss=0.0829 (kl=0.0493, vocab=0.6715) | gnorm=0.955 | lr=3.24e-05 | peak_vram=10.08GB
+[E2/3 step 440/663] loss=0.0838 (kl=0.0503, vocab=0.6700) | gnorm=0.878 | lr=2.79e-05 | peak_vram=10.08GB
+==> [Epoch 2/3 done in 37.1m] KONIQ SRCC=0.9292 | PLCC_4p=0.9444 | RMSE_norm=0.2240 | Err-Var SRCC=0.1712
+Saved new best checkpoint (SRCC=0.9292) to /data/langqingqian/scrst/jeviqa/outputs/D2_V1_qwen35_merger_e3/best_lora
+[E3/3 step 460/663] loss=0.0732 (kl=0.0404, vocab=0.6565) | gnorm=1.116 | lr=2.35e-05 | peak_vram=10.08GB
+[E3/3 step 480/663] loss=0.0760 (kl=0.0427, vocab=0.6667) | gnorm=0.838 | lr=1.94e-05 | peak_vram=10.08GB
+[E3/3 step 500/663] loss=0.0733 (kl=0.0404, vocab=0.6587) | gnorm=0.820 | lr=1.56e-05 | peak_vram=10.08GB
+[E3/3 step 520/663] loss=0.0768 (kl=0.0439, vocab=0.6587) | gnorm=0.793 | lr=1.22e-05 | peak_vram=10.08GB
+[E3/3 step 540/663] loss=0.0707 (kl=0.0373, vocab=0.6699) | gnorm=0.638 | lr=9.11e-06 | peak_vram=10.08GB
+[E3/3 step 560/663] loss=0.0707 (kl=0.0376, vocab=0.6611) | gnorm=1.069 | lr=6.45e-06 | peak_vram=10.08GB
+[E3/3 step 580/663] loss=0.0729 (kl=0.0394, vocab=0.6691) | gnorm=0.884 | lr=4.22e-06 | peak_vram=10.08GB
+[E3/3 step 600/663] loss=0.0678 (kl=0.0349, vocab=0.6589) | gnorm=0.501 | lr=2.45e-06 | peak_vram=10.08GB
+[E3/3 step 620/663] loss=0.0703 (kl=0.0375, vocab=0.6557) | gnorm=0.920 | lr=1.15e-06 | peak_vram=10.08GB
+[E3/3 step 640/663] loss=0.0693 (kl=0.0359, vocab=0.6682) | gnorm=0.845 | lr=3.29e-07 | peak_vram=10.08GB
+[E3/3 step 660/663] loss=0.0699 (kl=0.0364, vocab=0.6701) | gnorm=0.832 | lr=5.59e-09 | peak_vram=10.08GB
+[E3/3 step 663/663] loss=0.0785 (kl=0.0461, vocab=0.6487) | gnorm=0.238 | lr=0.00e+00 | peak_vram=10.08GB
+==> [Epoch 3/3 done in 37.2m] KONIQ SRCC=0.9296 | PLCC_4p=0.9456 | RMSE_norm=0.2216 | Err-Var SRCC=0.1784
+Saved new best checkpoint (SRCC=0.9296) to /data/langqingqian/scrst/jeviqa/outputs/D2_V1_qwen35_merger_e3/best_lora
+[D2_V1_qwen35_merger_e3] Finished in 124.86 min | global_step=663 | best_koniq_srcc=0.9296 | peak_vram=9.43 GB
+=== Full Multi-Dataset Evaluation for D2_V1_qwen35_merger_e3 (best_lora) ===
+W1215 13:35:04.750000 2053223 torch/distributed/run.py:792]
+W1215 13:35:04.750000 2053223 torch/distributed/run.py:792] *****************************************
+W1215 13:35:04.750000 2053223 torch/distributed/run.py:792] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+W1215 13:35:04.750000 2053223 torch/distributed/run.py:792] *****************************************
+[D2_V1_qwen35_merger_e3] Loading model from /data/langqingqian/scrst/data/models/Qwen3.5-4B (world_size=2, pixels=[200704,602112], force_bidir=False, prompt_style=auto)...
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+Current Triton version 3.2.0 is below the recommended 3.3.0 version. Errors may occur and these issues will not be fixed. Please consider upgrading Triton.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is either not installed or doesn't support the device or the arguments of the inputs. This is correct but much slower.
+# Evaluation Summary: `D2_V1_qwen35_merger_e3`
+- **Model**: `/data/langqingqian/scrst/data/models/Qwen3.5-4B` (family=`qwen3_5`, prompt_style=`qwen3_5`, prefix_bidir=`False`)
+- **LoRA Adapter**: `/data/langqingqian/scrst/jeviqa/outputs/D2_V1_qwen35_merger_e3/best_lora` (extra_trainable=`6`)
+- **Option Labels / IDs**: `['A', 'B', 'C', 'D', 'E']` / `[32, 33, 34, 35, 36]`
+- **Resolution**: `min_pixels=200704`, `max_pixels=602112`
+- **Calibration Temp T (fit on KONIQ)**: `1.3331`
+## Multi-Dataset Performance
+| Dataset | N | SRCC | PLCC_raw | PLCC_4p | RMSE_norm | Err-Var SRCC | Err-Ent SRCC | AUROC(Var) | AUROC(Ent) | TS-NLL | TS-ECE | ms/img | Peak VRAM (GB) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| KONIQ | 2010 | 0.9298 | 0.9457 | 0.9457 | 0.2214 | 0.1768 | 0.1759 | 0.6291 | 0.6291 | 0.7785 | 0.3597 | 181.2 | 8.90 |
+| LIVE-WILD | 1162 | 0.8730 | 0.9041 | 0.9052 | 0.3877 | 0.2401 | 0.2422 | 0.6763 | 0.6781 | 0.9441 | 0.1427 | 129.6 | 8.66 |
+| AGIQA3K | 2982 | 0.7535 | 0.8151 | 0.8161 | 0.5138 | 0.1789 | 0.1815 | 0.6109 | 0.6126 | 0.9947 | 0.1721 | 130.7 | 8.61 |
+| KADID10K | 2000 | 0.7198 | 0.7204 | 0.7271 | 0.7587 | 0.1070 | 0.1084 | 0.5565 | 0.5545 | 1.3719 | 0.0282 | 128.9 | 8.61 |
+## Order-Bias Probe (LIVE-WILD Forward vs Reverse)
+| Metric | Value |
+| :--- | ---: |
+| SRCC_fwd | 0.8730 |
+| SRCC_rev | 0.8729 |
+| Delta_SRCC (rev - fwd) | -0.0001 |
+| Mean \|s_fwd - s_rev\| | 0.0694 |
+| Mean (s_fwd - s_rev) | +0.0216 |
+| Fwd-Rev SRCC | 0.9971 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D2_V1_qwen35_merger_e3_summary.json and /data/langqingqian/scrst/jeviqa/results/D2_V1_qwen35_merger_e3_summary.md
