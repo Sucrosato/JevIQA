@@ -12,6 +12,8 @@ DATASETS = ["KONIQ", "LIVE-WILD", "AGIQA3K", "KADID10K"]
 EXPS = [
     "D3_S1_singvl_emd_fid_plcc_e3",
     "D3_V1_qwen35_emd_fid_plcc_e3",
+    "D3_S2_singvl_best_synthesis_e3",
+    "D3_V2_qwen35_best_synthesis_e3",
 ]
 
 
