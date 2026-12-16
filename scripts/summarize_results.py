@@ -35,6 +35,8 @@ ORDER = [
     "D3_V1_qwen35_emd_fid_plcc_e3",
     "D3_S1_singvl_emd_fid_plcc_e3",
     "D3_S1_singvl_emd_fid_plcc_e3_wise0p50",
+    "D3_S2_singvl_best_synthesis_e3",
+    "D3_S2_singvl_best_synthesis_e3_wise0p50",
 ]
 
 DATASETS = ["KONIQ", "LIVE-WILD", "AGIQA3K", "KADID10K"]
@@ -50,6 +52,8 @@ def main():
     for p in sorted(glob.glob(os.path.join(args.results_dir, "*_summary.json"))):
         with open(p, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if "exp_name" not in data:
+            continue
         summaries[data["exp_name"]] = data
 
     ordered_names = [n for n in ORDER if n in summaries] + [
