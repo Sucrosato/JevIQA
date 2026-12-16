@@ -48,3 +48,11 @@
   - E3 (`47.2m`): `SRCC=0.9367 | PLCC_4p=0.9501 | RMSE=0.2124 | Err-Var=0.1736` (best)
 - Final eval (`alpha=1.0`): `KONIQ 0.9364 / 0.9500`, `LIVE-W 0.8848 (rev 0.8873)`, **`AGIQA3K 0.7735`**, **`KADID 0.7359`**, **`Avg 0.8327`** (new pure open-source `Qwen3.5-4B` record!), **`KONIQ TS-NLL 0.7450`** (all-time best calibration NLL!), `OrderBias 0.0390`.
 - Clean log: [D3_V2_clean.log](file:///data/langqingqian/scrst/jeviqa/logs/2026-12-16_d3_losses_runs/D3_V2_clean.log)
+
+## 6. `D3-S2 (5-Epoch Horizon Ablation)` (`D3_S2_singvl_best_synthesis_e5` + `_wise0p50`)
+- Command: `bash scripts/run_d3_losses.sh D3-S2 2,5 5 4`
+- Duration: `4h 55m 08s`
+- Epoch trajectory (KONIQ val): E1 `0.9330` → E2 `0.9392` → **E3 `0.9404` (best)** → E4 `0.9388` → E5 `0.9378` (confirms E3 is optimal stopping point, while the flatter 5-epoch cosine LR schedule yields a strictly stronger E3 checkpoint!).
+- Final eval (`alpha=1.0`): `KONIQ 0.9400 / 0.9541`, **`LIVE-W 0.8879`** (all-time single-view high!), **`AGIQA3K 0.7943`** (all-time trained high!), `KADID 0.7456`, **`Avg 0.8420`** (new single-weight record!), `KONIQ TS-NLL 0.7500`, `OrderBias 0.0142` (`Delta_SRCC = -0.0001`).
+- Final eval (`WiSE-FT alpha=0.50`): `KONIQ 0.9253`, `LIVE-W 0.8733`, `AGIQA3K 0.8180`, `KADID 0.7738`, **`Avg 0.8476`** (new all-time single-view record across all 30 runs!), `KONIQ Err-Var SRCC 0.1964`, `OrderBias 0.0171` (`Delta_SRCC = +0.0000`).
+- Clean log: [D3_S2_e5_clean.log](file:///data/langqingqian/scrst/jeviqa/logs/2026-12-16_d3_losses_runs/D3_S2_e5_clean.log)
