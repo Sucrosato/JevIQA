@@ -109,7 +109,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--exp-name", required=True)
     parser.add_argument("--model-path", required=True)
-    parser.add_argument("--lora-path", required=True)
+    parser.add_argument("--lora-path", default=None)
+    parser.add_argument("--weight-alpha", type=float, default=1.0)
     parser.add_argument("--views", nargs="+", default=["hflip_rev", "crop85_fwd"])
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--config", default=str(ROOT / "configs" / "baseline_koniq.yaml"))
@@ -123,7 +124,8 @@ def main():
         min_pixels=int(cfg["vision"]["min_pixels"]),
         max_pixels=int(cfg["vision"]["max_pixels"]),
         lora_adapter_path=args.lora_path,
-        merge_lora=True,
+        merge_lora=(args.lora_path is not None),
+        weight_alpha=args.weight_alpha,
     )
 
     out_dir = ROOT / "outputs" / args.exp_name / "preds_tta"
