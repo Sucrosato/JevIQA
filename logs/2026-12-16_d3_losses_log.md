@@ -38,3 +38,13 @@
 - Final eval (`alpha=1.0`): `KONIQ 0.9391 / 0.9536`, `LIVE-W 0.8851`, `AGIQA3K 0.7918`, `KADID 0.7486`, **`Avg 0.8412`** (new single-checkpoint peak!), `KONIQ TS-NLL 0.7520`, `KONIQ AUROC(Var) 0.6351`, `OrderBias 0.0146` (signed `-0.0004`).
 - Final eval (`WiSE-FT alpha=0.50`): `KONIQ 0.9237`, `LIVE-W 0.8709`, `AGIQA3K 0.8159`, `KADID 0.7719`, **`Avg 0.8456`**, **`KONIQ AUROC(Var) 0.6430`**, **`LIVE-W AUROC(Var/Ent) 0.6967 / 0.6972`** (all-time best!), `OrderBias 0.0185`.
 - Clean log: [D3_S2_clean.log](file:///data/langqingqian/scrst/jeviqa/logs/2026-12-16_d3_losses_runs/D3_S2_clean.log)
+
+## 5. `D3-V2` (`D3_V2_qwen35_best_synthesis_e3`)
+- Command: `bash scripts/run_d3_losses.sh D3-V2 2,5 3 4` (`Qwen3.5-4B` + `Anchor-KL 0.20 + L2-SP 1e-4 + EMD 0.5 + Fidelity 0.5 + Order-Aug 0.5`, no PLCC)
+- Duration: `2h 51m 31s`
+- Epoch trajectory (KONIQ val):
+  - E1 (`47.7m`): `SRCC=0.9295 | PLCC_4p=0.9408 | RMSE=0.2309 | Err-Var=0.1858`
+  - E2 (`47.1m`): `SRCC=0.9343 | PLCC_4p=0.9476 | RMSE=0.2175 | Err-Var=0.1843`
+  - E3 (`47.2m`): `SRCC=0.9367 | PLCC_4p=0.9501 | RMSE=0.2124 | Err-Var=0.1736` (best)
+- Final eval (`alpha=1.0`): `KONIQ 0.9364 / 0.9500`, `LIVE-W 0.8848 (rev 0.8873)`, **`AGIQA3K 0.7735`**, **`KADID 0.7359`**, **`Avg 0.8327`** (new pure open-source `Qwen3.5-4B` record!), **`KONIQ TS-NLL 0.7450`** (all-time best calibration NLL!), `OrderBias 0.0390`.
+- Clean log: [D3_V2_clean.log](file:///data/langqingqian/scrst/jeviqa/logs/2026-12-16_d3_losses_runs/D3_V2_clean.log)
