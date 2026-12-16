@@ -43,10 +43,12 @@ We evaluate two matched runs:
 | `D1-V1` (`Qwen3.5-4B` + OrderAug + AncKL) | 0.9357 | 0.9491 / 0.9493 | 0.8844 | **0.7717** | **0.7312** | **0.8307** |
 | **`D3-V1`** (`Qwen3.5-4B` + EMD/Fid/PLCC) | 0.9400 | **0.9532 / 0.9532** | **0.8877** | 0.7556 | 0.7255 | 0.8272 |
 | `D2-S1` (`SingVL_S1` visual release) | **0.9411** | 0.9546 / 0.9547 | **0.8874** | 0.7857 | 0.7404 | 0.8387 |
-| `D1-S1` (`SingVL_S1` + OrderAug + AncKL 0.15) | 0.9400 | 0.9540 / 0.9541 | 0.8838 | **0.7894** | **0.7490** | **0.8405** |
+| `D1-S1` (`SingVL_S1` + OrderAug + AncKL 0.15) | 0.9400 | 0.9540 / 0.9541 | 0.8838 | 0.7894 | **0.7490** | 0.8405 |
 | **`D3-S1`** (`SingVL_S1` + D3 + AncKL 0.10) | 0.9408 | **0.9545 / 0.9545** | 0.8852 | 0.7811 | 0.7394 | 0.8366 |
-| `D1-S1 + WiSE-FT (0.50)` | 0.9239 | 0.9402 / 0.9405 | 0.8694 | **0.8153** | **0.7730** | **0.8454** |
+| **`D3-S2` (Synthesis: AncKL 0.20 + EMD 0.5 + Fid 0.5, no PLCC)** | 0.9391 | 0.9535 / 0.9536 | 0.8851 | **0.7918** | 0.7486 | **0.8412** |
+| `D1-S1 + WiSE-FT (0.50)` | 0.9239 | 0.9402 / 0.9405 | 0.8694 | 0.8153 | **0.7730** | 0.8454 |
 | **`D3-S1 + WiSE-FT (0.50)`** | **0.9268** | 0.9426 / 0.9431 | **0.8716** | 0.8113 | 0.7699 | 0.8449 |
+| **`D3-S2 + WiSE-FT (0.50)`** | 0.9237 | 0.9399 / 0.9404 | 0.8709 | **0.8159** | 0.7719 | **0.8456** |
 
 ### 2.2 Uncertainty Calibration & Option-Order Invariance
 
@@ -57,9 +59,11 @@ We evaluate two matched runs:
 | **`D3-V1`** | 0.1806 / 0.6247 | **0.2744 / 0.6929** | **0.2090 / 0.6389** | **0.0233** | **0.9988** |
 | `D2-S1` | 0.1690 / 0.6219 | 0.2379 / 0.6844 | 0.2055 / 0.6486 | 0.0903 | 0.9994 |
 | `D1-S1` | 0.1651 / 0.6179 | **0.2776** / 0.6858 | 0.2137 / 0.6546 | 0.0176 | 0.9994 |
-| **`D3-S1`** | **0.1725 / 0.6307** | 0.2747 / **0.6907** | **0.2185 / 0.6590** | **0.0140** | **0.9994** |
-| `D1-S1 + WiSE 0.50` | 0.1920 / 0.6335 | 0.2394 / **0.6959** | 0.1904 / 0.6387 | 0.0208 | 0.9992 |
-| **`D3-S1 + WiSE 0.50`** | **0.1921 / 0.6420** | 0.2382 / 0.6741 | **0.1935 / 0.6402** | **0.0181** | **0.9994** |
+| **`D3-S1`** | 0.1725 / 0.6307 | 0.2747 / **0.6907** | **0.2185 / 0.6590** | **0.0140** | **0.9994** |
+| **`D3-S2` (Synthesis)** | **0.1735 / 0.6351** | 0.2554 / 0.6823 | 0.2145 / 0.6545 | 0.0146 | **0.9994** |
+| `D1-S1 + WiSE 0.50` | 0.1920 / 0.6335 | 0.2394 / 0.6959 | 0.1904 / 0.6387 | 0.0208 | 0.9992 |
+| **`D3-S1 + WiSE 0.50`** | 0.1921 / 0.6420 | 0.2382 / 0.6741 | **0.1935** / 0.6402 | **0.0181** | **0.9994** |
+| **`D3-S2 + WiSE 0.50`** | **0.1936 / 0.6430** | **0.2500 / 0.6967** | 0.1894 / **0.6427** | 0.0185 | **0.9994** |
 
 ---
 
@@ -74,6 +78,6 @@ We evaluate two matched runs:
 3. **Zero Nonlinear Distortion & Peak Open-Source LIVE-WILD Accuracy**:
    - On `KONIQ`, both `D3-V1` (`0.9532 / 0.9532`) and `D3-S1` (`0.9545 / 0.9545`) achieve `PLCC_raw == PLCC_4p`.
    - `D3-V1` reaches **`0.8877` (`0.8897` rev)** on `LIVE-WILD`, the highest score achieved by any `Qwen3.5-4B` model so far.
-4. **In-Domain Specialization vs. Cross-Domain Retention Trade-Off**:
-   - Stronger KonIQ-specific ranking/PLCC pressure (`D3`) slightly pulls `AGIQA3K` and `KADID10K` down by `~0.004–0.009` SRCC compared to `D1` (which used stronger `Anchor-KL = 0.15` and no KonIQ-only PLCC term).
-   - Combining `D3-S1` with zero-training `WiSE-FT (0.50)` immediately recovers cross-domain generalization to **`Avg SRCC = 0.8449`**, while preserving the strongest order invariance (`0.0181`) and `KONIQ AUROC(Var) = 0.6420`.
+4. **Best-of-Both Synthesis (`D3-S2`) Resolves the Trade-Off**:
+   - Raising `Anchor-KL` (`0.10 → 0.20`), moderating `EMD` (`1.0 → 0.5`), keeping `Fidelity 0.5`, and removing KonIQ-only `Batch PLCC` (`0.25 → 0.0`) achieves a **new all-time single-checkpoint (`alpha=1.0`) record of `Avg SRCC = 0.8412`** (`AGIQA3K 0.7918`, `TS-NLL 0.7520`, `KONIQ AUROC(Var) 0.6351`, `OrderBias 0.0146`, signed bias `-0.0004`).
+   - With `WiSE-FT (0.50)`, `D3-S2` reaches **`Avg SRCC = 0.8456`** (tying the `0.8457` peak while reducing `OrderBias` 2.8× to `0.0185`) and sets project-wide highs on **`KONIQ AUROC(Var) = 0.6430`** and **`LIVE-WILD AUROC(Var / Ent) = 0.6967 / 0.6972`**.

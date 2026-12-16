@@ -104,6 +104,28 @@ case "$MODE" in
       --merge-lora --weight-alpha 0.50 --batch-size 1
     ;;
 
+  D3-V2)
+    EXP_NAME="D3_V2_qwen35_best_synthesis_e${EPOCHS}"
+    mkdir -p "$ROOT/outputs/$EXP_NAME"
+    "$TORCHRUN" --nproc_per_node="$NPROC" --master_port=29804 \
+      "$ROOT/src/train_lora.py" \
+      --exp-name "$EXP_NAME" \
+      --model-path "$MODELS/Qwen3.5-4B" \
+      --epochs "$EPOCHS" --per-device-batch-size "$BS" --grad-accum-steps "$GRAD_ACCUM" \
+      --unfreeze-projector --vision-lora-r 8 --vision-lr 2e-5 \
+      --order-aug-prob 0.5 \
+      --anchor-logits-path "$ROOT/outputs/anchor_logits/qwen35_4b_koniq7k.pt" \
+      --lambda-anchor-kl 0.20 --lambda-l2sp 1e-4 \
+      --lambda-emd 0.5 --lambda-fid 0.5 --lambda-plcc 0.0
+
+    "$TORCHRUN" --nproc_per_node="$NPROC" --master_port=29816 \
+      "$ROOT/src/eval_iqa.py" \
+      --exp-name "$EXP_NAME" \
+      --model-path "$MODELS/Qwen3.5-4B" \
+      --lora-adapter "$ROOT/outputs/$EXP_NAME/best_lora" \
+      --merge-lora --batch-size 1
+    ;;
+
   *)
     echo "Unknown MODE=$MODE" >&2
     exit 1

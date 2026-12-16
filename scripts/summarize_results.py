@@ -37,6 +37,7 @@ ORDER = [
     "D3_S1_singvl_emd_fid_plcc_e3_wise0p50",
     "D3_S2_singvl_best_synthesis_e3",
     "D3_S2_singvl_best_synthesis_e3_wise0p50",
+    "D3_V2_qwen35_best_synthesis_e3",
 ]
 
 DATASETS = ["KONIQ", "LIVE-WILD", "AGIQA3K", "KADID10K"]
