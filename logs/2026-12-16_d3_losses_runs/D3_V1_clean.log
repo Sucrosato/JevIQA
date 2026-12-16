@@ -1,0 +1,61 @@
+[D3_V1_qwen35_emd_fid_plcc_e3] world_size=2 | bs/gpu=4 | grad_accum=4 | global_bs=32 | epochs=3 | lr=0.0001 | vision_lr=2e-05 | lambda_vocab=0.05 | pixels=[200704, 602112] | force_bidir=False | prompt_style=auto | unfreeze_proj=True | vision_lora_r=8
+[D3_V1_qwen35_emd_fid_plcc_e3] Matched 200 lang + 96 vis linear layers | Trainable: 60,891,648 / 4,572,885,504 (1.332%) | Lang: 30,474,240 | VisLoRA: 3,145,728 | VisMerger: 27,271,680
+[D3_V1_qwen35_emd_fid_plcc_e3] Train samples=7046 | microbatches/epoch=880 | opt_steps/epoch=220 | total_opt_steps=660 | warmup=33
+  [E1/3 step 1/660] loss=0.7557 (kl=0.4851, vocab=1.1147, emd=0.1539, fid=0.0262, plcc=0.1917, anc=0.0000, l2sp=0.0000) | gnorm=22.802 | lr=3.03e-06 | peak_vram=10.95GB
+  [E1/3 step 2/660] loss=0.6494 (kl=0.4329, vocab=1.1331, emd=0.1319, fid=0.0190, plcc=0.0738, anc=0.0000, l2sp=0.0000) | gnorm=22.145 | lr=6.06e-06 | peak_vram=11.30GB
+  [E1/3 step 3/660] loss=0.4915 (kl=0.3162, vocab=1.0300, emd=0.0990, fid=0.0119, plcc=0.0748, anc=0.0000, l2sp=0.0000) | gnorm=20.839 | lr=9.09e-06 | peak_vram=11.30GB
+  [E1/3 step 4/660] loss=0.6599 (kl=0.4438, vocab=1.0034, emd=0.1341, fid=0.0208, plcc=0.0856, anc=0.0000, l2sp=0.0000) | gnorm=16.886 | lr=1.21e-05 | peak_vram=11.30GB
+  [E1/3 step 5/660] loss=0.4530 (kl=0.3054, vocab=1.0740, emd=0.0795, fid=0.0101, plcc=0.0376, anc=0.0000, l2sp=0.0000) | gnorm=13.793 | lr=1.52e-05 | peak_vram=11.30GB
+  [E1/3 step 20/660] loss=0.3058 (kl=0.1719, vocab=0.7786, emd=0.0654, fid=0.0172, plcc=0.0838, anc=0.0000, l2sp=0.0000) | gnorm=4.219 | lr=6.06e-05 | peak_vram=11.30GB
+  [E1/3 step 40/660] loss=0.1931 (kl=0.1001, vocab=0.7681, emd=0.0383, fid=0.0100, plcc=0.0452, anc=0.0000, l2sp=0.0000) | gnorm=3.124 | lr=1.00e-04 | peak_vram=11.30GB
+  [E1/3 step 60/660] loss=0.1812 (kl=0.0909, vocab=0.7394, emd=0.0364, fid=0.0093, plcc=0.0493, anc=0.0000, l2sp=0.0000) | gnorm=4.497 | lr=9.95e-05 | peak_vram=11.30GB
+  [E1/3 step 80/660] loss=0.1505 (kl=0.0714, vocab=0.7244, emd=0.0281, fid=0.0078, plcc=0.0436, anc=0.0000, l2sp=0.0000) | gnorm=2.716 | lr=9.86e-05 | peak_vram=11.30GB
+  [E1/3 step 100/660] loss=0.1460 (kl=0.0699, vocab=0.7171, emd=0.0274, fid=0.0072, plcc=0.0372, anc=0.0000, l2sp=0.0000) | gnorm=1.387 | lr=9.72e-05 | peak_vram=11.30GB
+  [E1/3 step 120/660] loss=0.1413 (kl=0.0677, vocab=0.7059, emd=0.0262, fid=0.0071, plcc=0.0340, anc=0.0000, l2sp=0.0000) | gnorm=1.516 | lr=9.53e-05 | peak_vram=11.30GB
+  [E1/3 step 140/660] loss=0.1386 (kl=0.0666, vocab=0.7017, emd=0.0251, fid=0.0071, plcc=0.0333, anc=0.0000, l2sp=0.0000) | gnorm=1.527 | lr=9.30e-05 | peak_vram=11.30GB
+  [E1/3 step 160/660] loss=0.1301 (kl=0.0610, vocab=0.7012, emd=0.0237, fid=0.0060, plcc=0.0295, anc=0.0000, l2sp=0.0000) | gnorm=1.978 | lr=9.02e-05 | peak_vram=11.30GB
+  [E1/3 step 180/660] loss=0.1356 (kl=0.0633, vocab=0.7259, emd=0.0247, fid=0.0071, plcc=0.0311, anc=0.0000, l2sp=0.0000) | gnorm=1.656 | lr=8.70e-05 | peak_vram=11.30GB
+  [E1/3 step 200/660] loss=0.1336 (kl=0.0621, vocab=0.7017, emd=0.0242, fid=0.0065, plcc=0.0362, anc=0.0000, l2sp=0.0000) | gnorm=2.011 | lr=8.35e-05 | peak_vram=11.30GB
+  [E1/3 step 220/660] loss=0.1298 (kl=0.0611, vocab=0.6944, emd=0.0233, fid=0.0058, plcc=0.0311, anc=0.0000, l2sp=0.0000) | gnorm=1.444 | lr=7.96e-05 | peak_vram=11.30GB
+==> [Epoch 1/3 done in 46.2m] KONIQ SRCC=0.9318 | PLCC_4p=0.9433 | RMSE_norm=0.2261 | Err-Var SRCC=0.1821
+    Saved new best checkpoint (SRCC=0.9318) to /data/langqingqian/scrst/jeviqa/outputs/D3_V1_qwen35_emd_fid_plcc_e3/best_lora
+  [E2/3 step 240/660] loss=0.1006 (kl=0.0431, vocab=0.6705, emd=0.0159, fid=0.0047, plcc=0.0225, anc=0.0000, l2sp=0.0000) | gnorm=1.578 | lr=7.54e-05 | peak_vram=11.30GB
+  [E2/3 step 260/660] loss=0.1158 (kl=0.0536, vocab=0.6796, emd=0.0204, fid=0.0050, plcc=0.0216, anc=0.0000, l2sp=0.0000) | gnorm=2.614 | lr=7.10e-05 | peak_vram=11.30GB
+  [E2/3 step 280/660] loss=0.1032 (kl=0.0449, vocab=0.6739, emd=0.0164, fid=0.0047, plcc=0.0234, anc=0.0000, l2sp=0.0000) | gnorm=1.399 | lr=6.64e-05 | peak_vram=11.30GB
+  [E2/3 step 300/660] loss=0.1017 (kl=0.0441, vocab=0.6907, emd=0.0164, fid=0.0042, plcc=0.0184, anc=0.0000, l2sp=0.0000) | gnorm=3.478 | lr=6.15e-05 | peak_vram=11.30GB
+  [E2/3 step 320/660] loss=0.1059 (kl=0.0460, vocab=0.6705, emd=0.0173, fid=0.0049, plcc=0.0266, anc=0.0000, l2sp=0.0000) | gnorm=1.868 | lr=5.66e-05 | peak_vram=11.30GB
+  [E2/3 step 340/660] loss=0.1134 (kl=0.0513, vocab=0.6840, emd=0.0200, fid=0.0049, plcc=0.0218, anc=0.0000, l2sp=0.0000) | gnorm=2.981 | lr=5.16e-05 | peak_vram=11.30GB
+  [E2/3 step 360/660] loss=0.1037 (kl=0.0445, vocab=0.6774, emd=0.0168, fid=0.0045, plcc=0.0247, anc=0.0000, l2sp=0.0000) | gnorm=2.218 | lr=4.66e-05 | peak_vram=11.30GB
+  [E2/3 step 380/660] loss=0.0914 (kl=0.0367, vocab=0.6670, emd=0.0137, fid=0.0039, plcc=0.0225, anc=0.0000, l2sp=0.0000) | gnorm=2.395 | lr=4.16e-05 | peak_vram=11.30GB
+  [E2/3 step 400/660] loss=0.1133 (kl=0.0499, vocab=0.6879, emd=0.0190, fid=0.0052, plcc=0.0296, anc=0.0000, l2sp=0.0000) | gnorm=1.868 | lr=3.68e-05 | peak_vram=11.30GB
+  [E2/3 step 420/660] loss=0.1054 (kl=0.0458, vocab=0.6801, emd=0.0172, fid=0.0048, plcc=0.0242, anc=0.0000, l2sp=0.0000) | gnorm=1.942 | lr=3.20e-05 | peak_vram=11.30GB
+  [E2/3 step 440/660] loss=0.1073 (kl=0.0485, vocab=0.6695, emd=0.0184, fid=0.0046, plcc=0.0185, anc=0.0000, l2sp=0.0000) | gnorm=1.583 | lr=2.74e-05 | peak_vram=11.30GB
+==> [Epoch 2/3 done in 45.9m] KONIQ SRCC=0.9385 | PLCC_4p=0.9519 | RMSE_norm=0.2087 | Err-Var SRCC=0.1726
+    Saved new best checkpoint (SRCC=0.9385) to /data/langqingqian/scrst/jeviqa/outputs/D3_V1_qwen35_emd_fid_plcc_e3/best_lora
+  [E3/3 step 460/660] loss=0.0962 (kl=0.0411, vocab=0.6548, emd=0.0152, fid=0.0042, plcc=0.0204, anc=0.0000, l2sp=0.0000) | gnorm=2.285 | lr=2.31e-05 | peak_vram=11.30GB
+  [E3/3 step 480/660] loss=0.0894 (kl=0.0367, vocab=0.6616, emd=0.0133, fid=0.0033, plcc=0.0185, anc=0.0000, l2sp=0.0000) | gnorm=1.539 | lr=1.90e-05 | peak_vram=11.30GB
+  [E3/3 step 500/660] loss=0.0872 (kl=0.0356, vocab=0.6538, emd=0.0128, fid=0.0036, plcc=0.0171, anc=0.0000, l2sp=0.0000) | gnorm=1.853 | lr=1.52e-05 | peak_vram=11.30GB
+  [E3/3 step 520/660] loss=0.0949 (kl=0.0407, vocab=0.6664, emd=0.0152, fid=0.0036, plcc=0.0157, anc=0.0000, l2sp=0.0000) | gnorm=2.806 | lr=1.18e-05 | peak_vram=11.30GB
+  [E3/3 step 540/660] loss=0.0874 (kl=0.0347, vocab=0.6636, emd=0.0132, fid=0.0036, plcc=0.0180, anc=0.0000, l2sp=0.0000) | gnorm=1.427 | lr=8.77e-06 | peak_vram=11.30GB
+  [E3/3 step 560/660] loss=0.0905 (kl=0.0372, vocab=0.6670, emd=0.0137, fid=0.0036, plcc=0.0178, anc=0.0000, l2sp=0.0000) | gnorm=1.382 | lr=6.15e-06 | peak_vram=11.30GB
+  [E3/3 step 580/660] loss=0.0892 (kl=0.0358, vocab=0.6674, emd=0.0132, fid=0.0043, plcc=0.0189, anc=0.0000, l2sp=0.0000) | gnorm=1.109 | lr=3.96e-06 | peak_vram=11.30GB
+  [E3/3 step 600/660] loss=0.0876 (kl=0.0351, vocab=0.6619, emd=0.0129, fid=0.0037, plcc=0.0187, anc=0.0000, l2sp=0.0000) | gnorm=2.648 | lr=2.24e-06 | peak_vram=11.30GB
+  [E3/3 step 620/660] loss=0.0892 (kl=0.0357, vocab=0.6584, emd=0.0134, fid=0.0038, plcc=0.0210, anc=0.0000, l2sp=0.0000) | gnorm=2.455 | lr=1.00e-06 | peak_vram=11.30GB
+  [E3/3 step 640/660] loss=0.0847 (kl=0.0330, vocab=0.6676, emd=0.0122, fid=0.0033, plcc=0.0179, anc=0.0000, l2sp=0.0000) | gnorm=1.192 | lr=2.51e-07 | peak_vram=11.30GB
+  [E3/3 step 660/660] loss=0.0886 (kl=0.0355, vocab=0.6676, emd=0.0128, fid=0.0040, plcc=0.0196, anc=0.0000, l2sp=0.0000) | gnorm=1.818 | lr=0.00e+00 | peak_vram=11.30GB
+==> [Epoch 3/3 done in 45.9m] KONIQ SRCC=0.9399 | PLCC_4p=0.9532 | RMSE_norm=0.2059 | Err-Var SRCC=0.1781
+    Saved new best checkpoint (SRCC=0.9399) to /data/langqingqian/scrst/jeviqa/outputs/D3_V1_qwen35_emd_fid_plcc_e3/best_lora
+[D3_V1_qwen35_emd_fid_plcc_e3] Finished in 152.09 min | global_step=660 | best_koniq_srcc=0.9399 | peak_vram=9.59 GB
+[D3_V1_qwen35_emd_fid_plcc_e3] Loading model from /data/langqingqian/scrst/data/models/Qwen3.5-4B (world_size=2, pixels=[200704,602112], force_bidir=False, prompt_style=auto)...
+# Evaluation Summary: `D3_V1_qwen35_emd_fid_plcc_e3`
+| KONIQ | 2010 | 0.9400 | 0.9532 | 0.9532 | 0.2060 | 0.1806 | 0.1791 | 0.6247 | 0.6236 | 0.7696 | 0.3751 | 181.7 | 8.90 |
+| LIVE-WILD | 1162 | 0.8877 | 0.9125 | 0.9140 | 0.3700 | 0.2744 | 0.2751 | 0.6929 | 0.6951 | 0.9330 | 0.1408 | 132.7 | 8.66 |
+| AGIQA3K | 2982 | 0.7556 | 0.8099 | 0.8103 | 0.5211 | 0.2090 | 0.2113 | 0.6361 | 0.6389 | 0.9985 | 0.1504 | 134.7 | 8.61 |
+| KADID10K | 2000 | 0.7255 | 0.7228 | 0.7324 | 0.7524 | 0.1241 | 0.1217 | 0.5579 | 0.5551 | 1.3963 | 0.0456 | 132.5 | 8.61 |
+| SRCC_fwd | 0.8877 |
+| SRCC_rev | 0.8897 |
+| Delta_SRCC (rev - fwd) | +0.0020 |
+| Mean \|s_fwd - s_rev\| | 0.0233 |
+| Mean (s_fwd - s_rev) | +0.0042 |
+| Fwd-Rev SRCC | 0.9988 |
+Saved summary to /data/langqingqian/scrst/jeviqa/results/D3_V1_qwen35_emd_fid_plcc_e3_summary.json and /data/langqingqian/scrst/jeviqa/results/D3_V1_qwen35_emd_fid_plcc_e3_summary.md
