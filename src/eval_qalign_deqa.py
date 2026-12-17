@@ -260,7 +260,7 @@ def main() -> None:
 
     if rank == 0:
         koniq_metrics = compute_iqa_metrics(all_ds_records["KONIQ"], temperature=None)
-        cal_temp = koniq_metrics["Calib_Temp_T"]
+        cal_temp = koniq_metrics["Temp_T"]
 
         metrics_by_ds: Dict[str, dict] = {}
         for spec in cfg["datasets"]["eval"]:
@@ -303,7 +303,7 @@ def main() -> None:
                 f"| {ds_name} | {m['n_samples']} | {m['SRCC']:.4f} | {m['PLCC_raw']:.4f} | {m['PLCC_4p']:.4f} | "
                 f"{m['RMSE_norm']:.4f} | {m['Error_Var_SRCC']:.4f} | {m['Error_Entropy_SRCC']:.4f} | "
                 f"{m['Error_AUROC_Var']:.4f} | {m['Error_AUROC_Entropy']:.4f} | "
-                f"{m['TS_Hard_NLL']:.4f} | {m['TS_ECE']:.4f} | {m['ms_per_image']:.1f} | {m['peak_vram_gb']:.2f} |"
+                f"{m['TS_NLL']:.4f} | {m['TS_ECE']:.4f} | {m['ms_per_image']:.1f} | {m['peak_vram_gb']:.2f} |"
             )
 
         out_json = os.path.join(results_root, f"{args.exp_name}_summary.json")
