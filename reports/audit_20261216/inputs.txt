@@ -1,0 +1,79 @@
+transformers 5.27.0 KONIQ/images/10007357496.jpg ['input_ids', 'attention_mask', 'pixel_values', 'image_grid_thw'] [[1, 48, 64]]
+as encoded positions None last (after fallback) [815, 815, 815]
+explicit positions (3, 1, 816) last (after fallback) [79, 79, 79]
+D1_S1_singvl_orderaug_anc_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 790 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 4748662 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 657 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3170331 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 22 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 7920462 / 27271680 0.2904280924387497 relative L2 0.009502629276823263
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200, (True, 8, 'F32'): 96})
+squared norms {'lora_A': 728.307206839323, 'lora_B': 11.413193264161237} merger 0.46229121104920523
+D1_V1_qwen35_orderaug_anc_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 835 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 5048060 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 702 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3352457 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 22 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 8402076 / 27271680 0.30808795057730215 relative L2 0.010668496156307248
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200, (True, 8, 'F32'): 96})
+squared norms {'lora_A': 820.8907891511917, 'lora_B': 9.457699685415719} merger 0.5826858666180215
+D2_S1_singvl_best_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 807 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 4761924 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 669 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3183097 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 20 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 7946517 / 27271680 0.2913834791255984 relative L2 0.00956723435085161
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200, (True, 8, 'F32'): 96})
+squared norms {'lora_A': 1330.6864354610443, 'lora_B': 15.510761789861135} merger 0.4685984934935732
+D2_V1_qwen35_merger_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 861 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 5160262 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 719 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3448074 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 23 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 8609939 / 27271680 0.3157098865929785 relative L2 0.011355171546779334
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200})
+squared norms {'lora_A': 1073.2124390602112, 'lora_B': 12.830542807700112} merger 0.6601087253241076
+D2_V2_qwen35_merger_vitlora_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 832 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 5034277 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 700 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3358261 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 23 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 8394093 / 27271680 0.30779522933680653 relative L2 0.010665132464203432
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200, (True, 8, 'F32'): 96})
+squared norms {'lora_A': 1328.773577928543, 'lora_B': 11.813867316581309} merger 0.5823184920907352
+D3_S1_singvl_emd_fid_plcc_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 810 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 4800461 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 654 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3213679 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 22 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 8015626 / 27271680 0.29391757310147376 relative L2 0.009848108319452476
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200, (True, 8, 'F32'): 96})
+squared norms {'lora_A': 852.1396434605122, 'lora_B': 13.409860103449319} merger 0.4965165135106986
+D3_V1_qwen35_emd_fid_plcc_e3
+model.visual.merger.linear_fc1.bias torch.bfloat16 842 / 4096
+model.visual.merger.linear_fc1.weight torch.bfloat16 5077870 / 16777216
+model.visual.merger.linear_fc2.bias torch.bfloat16 714 / 2560
+model.visual.merger.linear_fc2.weight torch.bfloat16 3407814 / 10485760
+model.visual.merger.norm.bias torch.bfloat16 23 / 1024
+model.visual.merger.norm.weight torch.bfloat16 0 / 1024
+changed 8487263 / 27271680 0.3112115938585375 relative L2 0.011047560497151223
+LoRA B by (visual, rank, dtype) Counter({(False, 16, 'F32'): 200, (True, 8, 'F32'): 96})
+squared norms {'lora_A': 1330.3400712013245, 'lora_B': 12.951697489188518} merger 0.6248285292615492
+KONIQ 2010 (1024, 768) (896, 672) (1024, 768)
+LIVE-WILD 1160 (500, 500) (512, 512) (512, 512)
+LIVE-WILD 1 (640, 960) (608, 928) (640, 960)
+LIVE-WILD 1 (608, 608) (608, 608) (608, 608)
+AGIQA3K 2982 (512, 512) (512, 512) (512, 512)
+KADID10K 2000 (512, 384) (544, 416) (512, 384)

@@ -1,0 +1,116 @@
+KONIQ B1
+raw hard NLL, ECE, soft CE [0.87403 0.18656 1.23788]
+soft hard NLL, ECE, soft CE [0.9194  0.22781 1.23202]
+hard hard NLL, ECE, soft CE [0.75543 0.07589 1.51763]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.321531 0.309146 0.314467 0.305659]
+KONIQ V2
+raw hard NLL, ECE, soft CE [0.66518 0.32154 1.15371]
+soft hard NLL, ECE, soft CE [0.76756 0.37793 1.13747]
+hard hard NLL, ECE, soft CE [0.32976 0.01135 2.48768]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.206572 0.193036 0.20005  0.196501]
+KONIQ S1
+raw hard NLL, ECE, soft CE [0.66333 0.31547 1.15406]
+soft hard NLL, ECE, soft CE [0.76705 0.37343 1.13726]
+hard hard NLL, ECE, soft CE [0.33097 0.01913 2.49469]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.206225 0.193384 0.201177 0.198239]
+20% entropy cascade 0.9365404928083537
+KONIQ W50
+raw hard NLL, ECE, soft CE [0.70971 0.32145 1.15644]
+soft hard NLL, ECE, soft CE [0.77565 0.35983 1.14899]
+hard hard NLL, ECE, soft CE [0.41296 0.02059 2.15382]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.230204 0.219429 0.222403 0.222492]
+KONIQ D1S
+raw hard NLL, ECE, soft CE [0.68198 0.33166 1.14686]
+soft hard NLL, ECE, soft CE [0.75307 0.3709  1.13882]
+hard hard NLL, ECE, soft CE [0.33148 0.01127 2.47998]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.204739 0.193325 0.199085 0.195487]
+20% entropy cascade 0.9348186207110308
+KONIQ D1V
+raw hard NLL, ECE, soft CE [0.69656 0.33451 1.15204]
+soft hard NLL, ECE, soft CE [0.74756 0.36315 1.14803]
+hard hard NLL, ECE, soft CE [0.34763 0.01049 2.34449]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.214589 0.20212  0.207425 0.203554]
+KONIQ D3V
+raw hard NLL, ECE, soft CE [0.6698  0.31985 1.1532 ]
+soft hard NLL, ECE, soft CE [0.76963 0.37511 1.13755]
+hard hard NLL, ECE, soft CE [0.33148 0.01895 2.50949]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.206844 0.193399 0.200659 0.196882]
+KONIQ D3S
+raw hard NLL, ECE, soft CE [0.67493 0.32764 1.14831]
+soft hard NLL, ECE, soft CE [0.75549 0.37238 1.13793]
+hard hard NLL, ECE, soft CE [0.32667 0.01296 2.52713]
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.204047 0.192311 0.198015 0.19602 ]
+20% entropy cascade 0.9361444150082945
+LIVE-WILD B1
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.456715 0.435252 0.441193 0.455305]
+LIVE-WILD V2
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.481098 0.455459 0.480097 0.503695]
+LIVE-WILD S1
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.490357 0.481405 0.494872 0.512851]
+20% entropy cascade 0.8858466278971733
+LIVE-WILD W50
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.45107  0.438093 0.448824 0.457883]
+LIVE-WILD D1S
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.465562 0.449177 0.465749 0.480684]
+20% entropy cascade 0.8816847403302146
+LIVE-WILD D1V
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.488631 0.467392 0.48343  0.509539]
+LIVE-WILD D3V
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.48167  0.457195 0.480111 0.499026]
+LIVE-WILD D3S
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.473781 0.451055 0.472449 0.492317]
+20% entropy cascade 0.8829950678613389
+AGIQA3K B1
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.484756 0.484258 0.48242  0.481898]
+AGIQA3K V2
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.532663 0.505356 0.511677 0.525198]
+AGIQA3K S1
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.511797 0.480015 0.489772 0.511393]
+20% entropy cascade 0.7927617240822002
+AGIQA3K W50
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.489967 0.466489 0.474492 0.499338]
+AGIQA3K D1S
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.510575 0.482551 0.49037  0.511351]
+20% entropy cascade 0.7959894549019634
+AGIQA3K D1V
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.526796 0.498139 0.505943 0.526857]
+AGIQA3K D3V
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.542926 0.511122 0.521583 0.539719]
+AGIQA3K D3S
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.517567 0.487165 0.495932 0.519761]
+20% entropy cascade 0.7890864994661115
+KADID10K B1
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.79634 | 77837 0.78389 | 1904023 0.79685 | 3958 0.90563 | 118924 0.8234 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.991755 0.960434 0.976979 1.037991]
+KADID10K V2
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.76795 | 77837 0.78955 | 1904023 0.76707 | 3958 0.89869 | 118924 0.79282 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.896075 0.810401 0.880774 0.937628]
+KADID10K S1
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.77328 | 77837 0.78941 | 1904023 0.77262 | 3958 0.90159 | 118924 0.79647 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.91611  0.861579 0.901988 0.950264]
+20% entropy cascade 0.7495309765398006
+KADID10K W50
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.78605 | 77837 0.79152 | 1904023 0.78583 | 3958 0.90323 | 118924 0.80985 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.956285 0.914246 0.942927 0.986419]
+KADID10K D1S
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.77745 | 77837 0.79231 | 1904023 0.77684 | 3958 0.90197 | 118924 0.79824 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.912645 0.86813  0.903176 0.952747]
+20% entropy cascade 0.7558018308201369
+KADID10K D1V
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.76798 | 77837 0.78688 | 1904023 0.76721 | 3958 0.90109 | 118924 0.79443 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.931134 0.846186 0.909713 0.968514]
+KADID10K D3V
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.76591 | 77837 0.78631 | 1904023 0.76508 | 3958 0.9002 | 118924 0.7917 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.92213  0.845941 0.900557 0.964827]
+KADID10K D3S
+KADID pair accuracy all / same type / different / same ref and type / same ref different type
+1981860 0.77316 | 77837 0.79109 | 1904023 0.77242 | 3958 0.89389 | 118924 0.79281 | 
+direct RMSE full, var, matched-score sqrt(expected MSE), keep high scores [0.913144 0.863209 0.902694 0.955429]
+20% entropy cascade 0.7478902486314976
