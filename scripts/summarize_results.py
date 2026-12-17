@@ -40,6 +40,9 @@ ORDER = [
     "D3_V2_qwen35_best_synthesis_e3",
     "D3_S2_singvl_best_synthesis_e5",
     "D3_S2_singvl_best_synthesis_e5_wise0p50",
+    "QA_ZS_qwen35_4b",
+    "QA_qalign_qwen35_koniq_e3",
+    "QA_deqa_qwen35_koniq_e3",
 ]
 
 DATASETS = ["KONIQ", "LIVE-WILD", "AGIQA3K", "KADID10K"]
